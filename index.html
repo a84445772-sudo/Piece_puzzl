@@ -1,0 +1,4094 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#141a24" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>PIECE PUZZL — 電子滑塊華容道</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png" />
+  <style>
+/* ==========================================================================
+   PIECE PUZZL — Realistic Electronic Handheld Console + Collapsible Side HUD
+   ========================================================================== */
+
+:root {
+  --bg-page: radial-gradient(circle at 20% 15%, #1d2837 0%, #0e131b 55%, #070a0f 100%);
+  --panel-bg: rgba(20, 26, 36, 0.88);
+  --panel-border: rgba(120, 165, 220, 0.16);
+  --text-main: #edf3fa;
+  --text-muted: #93a4bc;
+  --accent-cyan: #57d6f2;
+  --accent-green: #3be279;
+
+  /* Console chassis tones */
+  --chassis-top: #4b5058;
+  --chassis-mid: #353940;
+  --chassis-bot: #23262c;
+
+  /* Piece colors matching physical toy photos */
+  --piece-red-1: #ff625c;
+  --piece-red-2: #e23232;
+  --piece-red-3: #ad1c1c;
+
+  --piece-blue-1: #5a94ff;
+  --piece-blue-2: #2e67e6;
+  --piece-blue-3: #1b43a8;
+
+  --piece-yellow-1: #ffe25a;
+  --piece-yellow-2: #f5b91a;
+  --piece-yellow-3: #c78506;
+
+  /* LED colors */
+  --led-R: #ff3c3c;
+  --led-B: #3898ff;
+  --led-G: #30e875;
+  --led-Y: #ffd52e;
+  --led-off: #232a34;
+
+  --cell-size: 74px;
+  --cell-gap: 6px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  min-height: 100%;
+  min-height: 100dvh;
+  font-family: "Segoe UI", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+  background: var(--bg-page);
+  color: var(--text-main);
+  overflow-x: hidden;
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+}
+
+/* ---------- Shell & Header ---------- */
+.app-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 24px;
+  background: rgba(11, 15, 22, 0.72);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(12px);
+  position: sticky;
+  top: 0;
+  z-index: 30;
+}
+
+.brand-lockup {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.brand-pill {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #3fd0f7, #f46684);
+  color: #0b1017;
+}
+
+.brand-title {
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: #f4f8ff;
+}
+
+.brand-sub {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.top-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--text-main);
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.18s ease, transform 0.12s ease, border-color 0.18s ease;
+}
+
+.icon-btn:hover {
+  background: rgba(255, 255, 255, 0.13);
+  border-color: rgba(87, 214, 242, 0.45);
+}
+
+.icon-btn:active {
+  transform: scale(0.96);
+}
+
+.icon-btn.primary-toggle {
+  background: rgba(87, 214, 242, 0.14);
+  border-color: rgba(87, 214, 242, 0.4);
+  color: #9beeff;
+}
+
+.icon-btn.install-btn {
+  background: linear-gradient(135deg, rgba(59, 226, 121, 0.24), rgba(87, 214, 242, 0.24));
+  border-color: rgba(59, 226, 121, 0.6);
+  color: #a6ffca;
+}
+
+.icon-btn[hidden] {
+  display: none !important;
+}
+
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 8, 14, 0.68);
+  backdrop-filter: blur(4px);
+  z-index: 40;
+}
+
+.drawer-backdrop[hidden] {
+  display: none !important;
+}
+
+.drawer-mobile-bar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  font-weight: 800;
+  color: #dbe9fa;
+  padding-bottom: 4px;
+}
+
+/* ---------- Workspace Layout ---------- */
+.workspace {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 28px;
+  padding: 24px 20px 36px;
+  max-width: 1260px;
+  width: 100%;
+  margin: 0 auto;
+  transition: gap 0.3s ease;
+}
+
+.app-shell.panel-collapsed .side-panel {
+  display: none;
+}
+
+/* ---------- Realistic Handheld Console ---------- */
+.console-stage {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.console-chassis {
+  position: relative;
+  width: 398px;
+  padding: 18px 24px 22px;
+  border-radius: 56px 56px 42px 42px / 48px 48px 36px 36px;
+  background:
+    radial-gradient(120% 70% at 30% 6%, rgba(255, 255, 255, 0.13), transparent 52%),
+    linear-gradient(168deg, var(--chassis-top) 0%, var(--chassis-mid) 36%, var(--chassis-bot) 100%);
+  box-shadow:
+    0 28px 65px rgba(0, 0, 0, 0.68),
+    0 8px 22px rgba(0, 0, 0, 0.45),
+    inset 0 2px 3px rgba(255, 255, 255, 0.24),
+    inset 0 -6px 12px rgba(0, 0, 0, 0.55),
+    0 0 0 2px rgba(255, 255, 255, 0.06);
+  transition: filter 0.35s ease;
+}
+
+.console-chassis.standby {
+  filter: brightness(0.75);
+}
+
+/* Ergonomic notched side grips inspired by the physical console */
+.grip {
+  position: absolute;
+  top: 155px;
+  bottom: 110px;
+  width: 7px;
+  border-radius: 4px;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.08) 0 12px,
+    rgba(0, 0, 0, 0.36) 12px 24px
+  );
+}
+.grip-left { left: 5px; }
+.grip-right { right: 5px; }
+
+.console-logo {
+  text-align: center;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.24em;
+  color: rgba(235, 242, 250, 0.65);
+  text-shadow: 0 -1px 1px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 255, 255, 0.12);
+  margin-bottom: 10px;
+}
+
+/* ---------- Top Deck: LED + 3 Hardware Buttons ---------- */
+.console-top-deck {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 12px;
+  padding: 0 4px;
+}
+
+.led-module {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.led-bezel {
+  position: relative;
+  width: 118px;
+  height: 134px;
+  padding: 10px 11px;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #0c1016, #171d26);
+  box-shadow:
+    inset 0 3px 10px rgba(0, 0, 0, 0.9),
+    inset 0 0 0 2px rgba(255, 255, 255, 0.06),
+    0 2px 6px rgba(0, 0, 0, 0.5);
+  overflow: hidden;
+}
+
+/* Subtle glass sheen on LED screen */
+.led-bezel::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(128deg, rgba(255, 255, 255, 0.11) 0%, transparent 38%);
+  pointer-events: none;
+}
+
+.led-grid {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(5, 1fr);
+  gap: 5px;
+}
+
+.led-pixel {
+  border-radius: 3px;
+  background: var(--led-off);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.7);
+  transition: background-color 0.12s ease, box-shadow 0.12s ease, transform 0.12s ease;
+}
+
+.led-pixel.led-R {
+  background: var(--led-R);
+  box-shadow: 0 0 8px rgba(255, 60, 60, 0.85), inset 0 1px 2px rgba(255, 220, 220, 0.7);
+}
+.led-pixel.led-B {
+  background: var(--led-B);
+  box-shadow: 0 0 8px rgba(56, 152, 255, 0.85), inset 0 1px 2px rgba(215, 238, 255, 0.7);
+}
+.led-pixel.led-G {
+  background: var(--led-G);
+  box-shadow: 0 0 8px rgba(48, 232, 117, 0.85), inset 0 1px 2px rgba(210, 255, 225, 0.7);
+}
+.led-pixel.led-Y {
+  background: var(--led-Y);
+  box-shadow: 0 0 8px rgba(255, 213, 46, 0.85), inset 0 1px 2px rgba(255, 248, 210, 0.8);
+}
+.led-pixel.led-pulse {
+  animation: ledPulse 0.65s ease-in-out infinite alternate;
+}
+.led-pixel.led-target {
+  background: rgba(255, 255, 255, 0.35);
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.65);
+}
+
+@keyframes ledPulse {
+  from { transform: scale(0.86); filter: brightness(0.75); }
+  to { transform: scale(1.08); filter: brightness(1.35); }
+}
+
+.led-overlay-flash {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(10, 14, 20, 0.86);
+  color: #79eaff;
+  font-family: "Consolas", "Courier New", monospace;
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-shadow: 0 0 12px rgba(87, 214, 242, 0.9);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease;
+}
+
+.led-overlay-flash.visible {
+  opacity: 1;
+}
+
+.mini-oled {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 118px;
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: #0d1219;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  font-family: "Consolas", "Courier New", monospace;
+  font-size: 11px;
+  font-weight: 700;
+  color: #a9d9ff;
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.8);
+}
+.oled-sep { opacity: 0.35; }
+.oled-grade {
+  padding: 0 4px;
+  border-radius: 3px;
+  font-size: 10px;
+  font-weight: 900;
+}
+
+/* ---------- Hardware Buttons ---------- */
+.hw-buttons {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding-top: 8px;
+}
+
+.hw-btn-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.hw-glyph {
+  font-size: 11px;
+  font-weight: 800;
+  color: rgba(235, 240, 248, 0.72);
+  height: 14px;
+  line-height: 14px;
+}
+
+.hw-btn {
+  position: relative;
+  width: 44px;
+  height: 62px;
+  border: none;
+  border-radius: 16px;
+  padding: 5px;
+  cursor: pointer;
+  background: #1b1e23;
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.85),
+    0 1px 1px rgba(255, 255, 255, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  outline: none;
+}
+
+.hw-cap {
+  width: 100%;
+  height: 100%;
+  border-radius: 11px;
+  display: block;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+}
+
+.hw-btn-red .hw-cap {
+  background: linear-gradient(175deg, #ff715b 0%, #e44332 55%, #b52618 100%);
+  box-shadow:
+    0 4px 0 #7a170e,
+    0 6px 10px rgba(0, 0, 0, 0.55),
+    inset 0 2px 2px rgba(255, 200, 190, 0.45);
+}
+
+.hw-btn-gray .hw-cap {
+  background: linear-gradient(175deg, #5d636e 0%, #434850 55%, #2f333a 100%);
+  box-shadow:
+    0 4px 0 #1b1e23,
+    0 6px 10px rgba(0, 0, 0, 0.55),
+    inset 0 2px 2px rgba(255, 255, 255, 0.22);
+}
+
+.hw-btn:hover .hw-cap {
+  filter: brightness(1.08);
+}
+
+.hw-btn.pressed .hw-cap,
+.hw-btn:active .hw-cap {
+  transform: translateY(3px);
+  box-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.8),
+    0 2px 4px rgba(0, 0, 0, 0.4),
+    inset 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+.hold-ring {
+  position: absolute;
+  inset: -4px;
+  border-radius: 19px;
+  border: 2px solid transparent;
+  pointer-events: none;
+  transition: border-color 0.15s ease;
+}
+
+.hw-btn.holding .hold-ring {
+  border-color: var(--accent-cyan);
+  box-shadow: 0 0 12px rgba(87, 214, 242, 0.75);
+}
+
+.hw-caption {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: rgba(220, 230, 244, 0.55);
+}
+
+/* ---------- Console Status Strip ---------- */
+.console-status-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 10px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  background: rgba(10, 14, 20, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.status-pill {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(87, 214, 242, 0.18);
+  color: #84e8ff;
+  white-space: nowrap;
+}
+
+.status-pill.teaching {
+  background: rgba(255, 205, 45, 0.24);
+  color: #ffe066;
+}
+
+.status-pill.cleared {
+  background: rgba(59, 226, 121, 0.24);
+  color: #72ffa4;
+}
+
+.status-hint {
+  font-size: 11px;
+  color: rgba(215, 226, 240, 0.72);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- 4x5 Magnetic Board Tray ---------- */
+.board-frame {
+  padding: 10px;
+  border-radius: 22px;
+  background: linear-gradient(160deg, #1b1e24, #282c34);
+  box-shadow:
+    inset 0 4px 12px rgba(0, 0, 0, 0.85),
+    0 2px 2px rgba(255, 255, 255, 0.1);
+}
+
+.board-well {
+  position: relative;
+  width: calc(var(--cell-size) * 4 + var(--cell-gap) * 5);
+  height: calc(var(--cell-size) * 5 + var(--cell-gap) * 6);
+  margin: 0 auto;
+  border-radius: 14px;
+  background: #14181f;
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.88);
+  overflow: hidden;
+  touch-action: none;
+}
+
+.board-grid-bg {
+  position: absolute;
+  inset: var(--cell-gap);
+  display: grid;
+  grid-template-columns: repeat(4, var(--cell-size));
+  grid-template-rows: repeat(5, var(--cell-size));
+  gap: var(--cell-gap);
+  pointer-events: none;
+}
+
+.grid-slot {
+  border-radius: 10px;
+  background: radial-gradient(circle at 50% 50%, #1d222c 0%, #161a22 100%);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.65);
+}
+
+/* Glowing Green 2x2 Exit Zone at cols 1..2, rows 3..4 */
+.exit-zone {
+  position: absolute;
+  left: calc(var(--cell-gap) + (var(--cell-size) + var(--cell-gap)) * 1);
+  top: calc(var(--cell-gap) + (var(--cell-size) + var(--cell-gap)) * 3);
+  width: calc(var(--cell-size) * 2 + var(--cell-gap));
+  height: calc(var(--cell-size) * 2 + var(--cell-gap));
+  border-radius: 14px;
+  background: radial-gradient(circle at 50% 58%, rgba(88, 240, 128, 0.52) 0%, rgba(45, 175, 86, 0.35) 60%, rgba(28, 120, 58, 0.22) 100%);
+  border: 2px solid rgba(120, 255, 155, 0.55);
+  box-shadow:
+    inset 0 0 20px rgba(72, 245, 122, 0.4),
+    0 0 18px rgba(55, 224, 108, 0.22);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.exit-arrows {
+  position: absolute;
+  top: 4px;
+  display: flex;
+  flex-direction: column;
+  line-height: 9px;
+  font-size: 16px;
+  font-weight: 900;
+  color: rgba(235, 255, 242, 0.9);
+  animation: exitBounce 1.3s ease-in-out infinite;
+}
+
+@keyframes exitBounce {
+  0%, 100% { transform: translateY(0); opacity: 0.65; }
+  50% { transform: translateY(4px); opacity: 1; }
+}
+
+.exit-ring-outer {
+  width: 78px;
+  height: 78px;
+  margin-top: 16px;
+  border-radius: 50%;
+  border: 2px solid rgba(220, 255, 232, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 12px rgba(80, 245, 130, 0.45);
+}
+
+.exit-ring-inner {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 2px solid rgba(220, 255, 232, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.exit-core {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 0%, #c8ffd8 70%, #6ef094 100%);
+  box-shadow: 0 0 14px rgba(175, 255, 200, 0.95);
+}
+
+/* ---------- Magnetic Sliding Pieces ---------- */
+.pieces-layer {
+  position: absolute;
+  inset: 0;
+}
+
+.piece {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 13px;
+  cursor: grab;
+  will-change: transform;
+  transition: transform 0.14s cubic-bezier(0.22, 0.9, 0.34, 1), filter 0.15s ease;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.piece.dragging {
+  cursor: grabbing;
+  transition: none;
+  z-index: 20;
+  filter: brightness(1.1);
+}
+
+.piece.teaching-highlight {
+  z-index: 15;
+  animation: teachPiecePulse 0.85s ease-in-out infinite alternate;
+}
+
+@keyframes teachPiecePulse {
+  from {
+    box-shadow: 0 0 0 2px #fff, 0 0 14px rgba(255, 230, 90, 0.85);
+  }
+  to {
+    box-shadow: 0 0 0 4px #ffe066, 0 0 26px rgba(255, 230, 90, 1);
+  }
+}
+
+/* Red 2x2 BIG Piece */
+.piece-big {
+  background: linear-gradient(155deg, var(--piece-red-1) 0%, var(--piece-red-2) 55%, var(--piece-red-3) 100%);
+  box-shadow:
+    inset 0 3px 4px rgba(255, 210, 205, 0.5),
+    inset 0 -5px 8px rgba(110, 10, 10, 0.55),
+    0 4px 10px rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(255, 160, 155, 0.4);
+}
+
+/* Sculpted grooves on Red 2x2 matching Photo 1 */
+.piece-big .piece-molding {
+  width: 72%;
+  height: 72%;
+  border-radius: 14px;
+  border: 2px solid rgba(125, 14, 14, 0.38);
+  box-shadow: inset 0 1px 2px rgba(255, 180, 175, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.piece-big .piece-molding::after {
+  content: "";
+  width: 44%;
+  height: 44%;
+  border-radius: 50%;
+  border: 2px solid rgba(125, 14, 14, 0.42);
+  background: radial-gradient(circle at 38% 35%, rgba(255, 140, 130, 0.45), rgba(175, 24, 24, 0.25));
+  box-shadow: inset 0 2px 4px rgba(120, 10, 10, 0.35);
+}
+
+/* Blue Long Pieces (1x2 vertical & 2x1 horizontal) */
+.piece-long_v,
+.piece-long_h {
+  background: linear-gradient(155deg, var(--piece-blue-1) 0%, var(--piece-blue-2) 55%, var(--piece-blue-3) 100%);
+  box-shadow:
+    inset 0 3px 4px rgba(200, 224, 255, 0.48),
+    inset 0 -5px 8px rgba(15, 36, 98, 0.58),
+    0 4px 10px rgba(0, 0, 0, 0.52);
+  border: 1px solid rgba(150, 195, 255, 0.38);
+}
+
+.piece-long_v .piece-molding {
+  width: 52%;
+  height: 76%;
+  border-radius: 8px;
+  border: 2px solid rgba(18, 45, 125, 0.42);
+  box-shadow: inset 0 1px 2px rgba(170, 208, 255, 0.32);
+  position: relative;
+}
+
+.piece-long_v .piece-molding::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 12%;
+  bottom: 12%;
+  width: 2px;
+  transform: translateX(-50%);
+  background: rgba(18, 45, 125, 0.4);
+}
+
+.piece-long_h .piece-molding {
+  width: 76%;
+  height: 52%;
+  border-radius: 8px;
+  border: 2px solid rgba(18, 45, 125, 0.42);
+  box-shadow: inset 0 1px 2px rgba(170, 208, 255, 0.32);
+  position: relative;
+}
+
+.piece-long_h .piece-molding::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 12%;
+  right: 12%;
+  height: 2px;
+  transform: translateY(-50%);
+  background: rgba(18, 45, 125, 0.4);
+}
+
+/* Subtle green LED orientation pip on horizontal long pieces for quick orientation cue */
+.piece-long_h::before {
+  content: "";
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--led-G);
+  box-shadow: 0 0 6px var(--led-G);
+  opacity: 0.78;
+}
+
+/* Yellow 1x1 Small Piece */
+.piece-small {
+  background: linear-gradient(155deg, var(--piece-yellow-1) 0%, var(--piece-yellow-2) 55%, var(--piece-yellow-3) 100%);
+  box-shadow:
+    inset 0 3px 4px rgba(255, 250, 210, 0.6),
+    inset 0 -5px 8px rgba(145, 88, 0, 0.55),
+    0 4px 10px rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(255, 236, 150, 0.45);
+}
+
+.piece-small .piece-molding {
+  width: 54%;
+  height: 54%;
+  transform: rotate(45deg);
+  border-radius: 5px;
+  border: 2px solid rgba(148, 92, 0, 0.4);
+  box-shadow: inset 0 1px 2px rgba(255, 248, 200, 0.5);
+}
+
+/* ---------- Teaching Mode Arrow Overlay ---------- */
+.teaching-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 22;
+}
+
+.teach-ghost {
+  position: absolute;
+  border-radius: 13px;
+  border: 2.5px dashed #ffe066;
+  background: rgba(255, 224, 102, 0.14);
+  box-shadow: inset 0 0 14px rgba(255, 224, 102, 0.25);
+}
+
+.teach-arrow {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgba(16, 22, 32, 0.9);
+  border: 2px solid #ffe066;
+  color: #ffe066;
+  font-size: 20px;
+  font-weight: 900;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.65);
+  transform: translate(-50%, -50%);
+}
+
+/* ---------- Standby & Victory Overlays ---------- */
+.standby-overlay,
+.victory-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(10, 14, 20, 0.88);
+  backdrop-filter: blur(5px);
+}
+
+.standby-overlay[hidden],
+.victory-overlay[hidden],
+.teaching-overlay[hidden],
+.teaching-card[hidden],
+.victory-new-best[hidden] {
+  display: none !important;
+}
+
+.standby-text {
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: 0.26em;
+  color: #79eaff;
+  text-shadow: 0 0 16px rgba(87, 214, 242, 0.7);
+}
+.standby-sub {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.victory-card {
+  width: 88%;
+  padding: 20px 18px;
+  border-radius: 18px;
+  background: linear-gradient(160deg, rgba(26, 36, 52, 0.96), rgba(14, 20, 30, 0.98));
+  border: 1px solid rgba(90, 238, 150, 0.4);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.7);
+  text-align: center;
+}
+
+.victory-badge {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 8px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  font-weight: 900;
+  background: linear-gradient(145deg, #43f08a, #1ca655);
+  color: #07190e;
+  box-shadow: 0 0 24px rgba(59, 226, 121, 0.65);
+}
+
+.victory-title {
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: #93ffba;
+}
+
+.victory-sub {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin: 4px 0 14px;
+}
+
+.victory-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 10px 6px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  margin-bottom: 12px;
+}
+
+.v-label {
+  display: block;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.victory-stats strong {
+  font-size: 16px;
+  color: #fff;
+}
+
+.victory-new-best {
+  font-size: 12px;
+  font-weight: 800;
+  color: #ffe066;
+  margin-bottom: 12px;
+}
+
+.victory-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.v-btn {
+  flex: 1;
+  padding: 9px 10px;
+  border: none;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.v-btn.primary {
+  background: linear-gradient(135deg, #3de583, #1cb85e);
+  color: #061b0e;
+}
+
+.v-btn.secondary {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text-main);
+}
+
+/* Console Bottom Speaker */
+.console-footer {
+  display: flex;
+  justify-content: center;
+  margin-top: 12px;
+}
+
+.speaker-grille {
+  display: flex;
+  gap: 8px;
+}
+.speaker-grille span {
+  width: 24px;
+  height: 4px;
+  border-radius: 99px;
+  background: rgba(0, 0, 0, 0.55);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* ---------- Collapsible Auxiliary Side HUD ---------- */
+.side-panel {
+  width: 440px;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.panel-card {
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 18px;
+  padding: 16px 18px;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.35);
+}
+
+.level-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.tier-badge {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(87, 214, 242, 0.16);
+  color: #7ee9ff;
+  margin-bottom: 4px;
+}
+
+.level-title {
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.best-badge {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.best-badge.cleared {
+  background: rgba(59, 226, 121, 0.16);
+  color: #74ffa7;
+}
+
+.telemetry-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.tele-box {
+  background: rgba(8, 12, 18, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+.tele-label {
+  display: block;
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.tele-value {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 20px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.tele-value small {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+/* Grade color chips */
+.grade-chip {
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+}
+.grade-A { background: rgba(59, 226, 121, 0.22); color: #6effa3 !important; }
+.grade-B { background: rgba(87, 214, 242, 0.22); color: #7ceaff !important; }
+.grade-C { background: rgba(122, 166, 255, 0.22); color: #9bc0ff !important; }
+.grade-D { background: rgba(255, 213, 46, 0.22); color: #ffe066 !important; }
+.grade-E { background: rgba(255, 159, 64, 0.22); color: #ffba73 !important; }
+.grade-F { background: rgba(255, 107, 107, 0.22); color: #ff8e8e !important; }
+.grade-ENTRY { background: rgba(160, 168, 180, 0.22); color: #c5cedb !important; }
+
+/* Rating Meter */
+.rating-meter {
+  margin-bottom: 14px;
+}
+
+.rating-bar-track {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+
+.rating-bar-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #3be279 0%, #57d6f2 25%, #ffd52e 65%, #ff5a5a 100%);
+  transition: width 0.2s linear;
+}
+
+.rating-scale {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: #cbd7e8;
+}
+
+.rating-scale small {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.milestone-note {
+  margin-top: 6px;
+  font-size: 11px;
+  color: #8eb2d8;
+  text-align: right;
+}
+
+/* Quick Actions */
+.quick-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.3fr;
+  gap: 8px;
+}
+
+.act-btn {
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-main);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.1s ease;
+}
+
+.act-btn:hover {
+  background: rgba(255, 255, 255, 0.13);
+}
+
+.act-btn:active {
+  transform: scale(0.97);
+}
+
+.act-btn.accent {
+  background: rgba(255, 213, 46, 0.16);
+  border-color: rgba(255, 213, 46, 0.45);
+  color: #ffe169;
+}
+
+.act-btn.accent.active {
+  background: rgba(255, 213, 46, 0.3);
+}
+
+/* Teaching Mode Panel */
+.teaching-card {
+  border-color: rgba(255, 213, 46, 0.4);
+  background: linear-gradient(160deg, rgba(42, 36, 18, 0.85), rgba(20, 24, 34, 0.92));
+}
+
+.teaching-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.teaching-head h3 {
+  font-size: 15px;
+  color: #ffe066;
+}
+
+.teaching-progress {
+  font-family: "Consolas", monospace;
+  font-size: 13px;
+  font-weight: 800;
+  color: #fff;
+}
+
+.teaching-desc {
+  font-size: 13px;
+  color: #e9e4c8;
+  margin-bottom: 10px;
+}
+
+.teaching-controls {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.teaching-controls.secondary-row {
+  margin-top: 8px;
+  grid-template-columns: 1fr 1fr;
+}
+
+.t-btn {
+  padding: 8px 6px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.t-btn.primary {
+  background: #ffd52e;
+  color: #1c1604;
+  border-color: #ffd52e;
+}
+
+.t-btn.danger {
+  background: rgba(255, 85, 85, 0.2);
+  border-color: rgba(255, 85, 85, 0.45);
+  color: #ff9c9c;
+}
+
+/* Levels Browser */
+.levels-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.levels-head h3 {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.progress-text {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.jump-form {
+  display: flex;
+  gap: 5px;
+}
+
+.jump-form input {
+  width: 78px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(8, 12, 18, 0.7);
+  color: #fff;
+  font-size: 12px;
+}
+
+.jump-form button {
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: none;
+  background: var(--accent-cyan);
+  color: #06141c;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.tier-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.tier-tab {
+  padding: 5px 9px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tier-tab.active {
+  background: rgba(87, 214, 242, 0.22);
+  border-color: rgba(87, 214, 242, 0.55);
+  color: #a6f2ff;
+}
+
+.levels-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  max-height: 224px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.levels-grid::-webkit-scrollbar {
+  width: 6px;
+}
+.levels-grid::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 99px;
+}
+
+.lvl-cell {
+  position: relative;
+  padding: 7px 4px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.04);
+  color: #d8e4f5;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.lvl-cell:hover {
+  background: rgba(87, 214, 242, 0.14);
+  border-color: rgba(87, 214, 242, 0.4);
+}
+
+.lvl-cell.current {
+  background: rgba(87, 214, 242, 0.24);
+  border-color: #6ee8ff;
+  color: #fff;
+}
+
+.lvl-cell.cleared {
+  border-color: rgba(59, 226, 121, 0.42);
+}
+
+.lvl-cell small {
+  font-size: 9px;
+  color: var(--text-muted);
+}
+
+.lvl-cell .cell-grade {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  font-size: 9px;
+  font-weight: 900;
+  color: #5ef598;
+}
+
+/* Save Export / Import Card */
+.save-card {
+  padding: 12px 16px;
+}
+
+.save-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.save-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #c2d6f0;
+}
+
+.save-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.s-btn {
+  padding: 6px 11px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-main);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.s-btn:hover {
+  background: rgba(87, 214, 242, 0.16);
+  border-color: rgba(87, 214, 242, 0.45);
+}
+
+.save-feedback {
+  margin-top: 8px;
+  font-size: 12px;
+  color: #74ffa7;
+}
+
+.save-feedback.error {
+  color: #ff9c9c;
+}
+
+.save-feedback[hidden] {
+  display: none !important;
+}
+
+/* Legend Accordion */
+.legend-card summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  color: #c2d6f0;
+}
+
+.legend-body {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.led-legend {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+.dot-R { background: var(--led-R); box-shadow: 0 0 5px var(--led-R); }
+.dot-B { background: var(--led-B); box-shadow: 0 0 5px var(--led-B); }
+.dot-G { background: var(--led-G); box-shadow: 0 0 5px var(--led-G); }
+.dot-Y { background: var(--led-Y); box-shadow: 0 0 5px var(--led-Y); }
+
+.key-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  line-height: 1.45;
+}
+
+.key-list code {
+  background: rgba(255, 255, 255, 0.1);
+  padding: 1px 5px;
+  border-radius: 4px;
+  color: #e6f2ff;
+}
+
+/* ---------- Responsive (Android Tablets Landscape & Portrait + Phones) ---------- */
+/* Fit entire handheld console in 1 screen on shorter landscape tablets (e.g. 1280x800, 1024x768) */
+@media (max-height: 820px) and (min-width: 720px) {
+  :root {
+    --cell-size: clamp(54px, calc((100dvh - 285px) / 5), 74px);
+    --cell-gap: 5px;
+  }
+  .top-bar {
+    padding: 8px 18px;
+  }
+  .workspace {
+    padding: 12px 16px 16px;
+    gap: 20px;
+  }
+  .console-chassis {
+    width: auto;
+    padding: 14px 20px 16px;
+  }
+  .led-bezel {
+    width: 102px;
+    height: 116px;
+    padding: 8px 9px;
+  }
+  .mini-oled {
+    width: 102px;
+    font-size: 10px;
+  }
+  .hw-btn {
+    width: 40px;
+    height: 54px;
+  }
+}
+
+/* Portrait tablets & mobile: turn side panel into a smooth slide-over drawer so console stays 100% centered */
+@media (max-width: 960px) {
+  .workspace {
+    padding: 14px 12px 24px;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .app-shell.panel-collapsed .side-panel {
+    display: flex;
+    transform: translateX(106%);
+    pointer-events: none;
+  }
+
+  .side-panel {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(420px, 92vw);
+    max-width: 92vw;
+    padding: 16px 14px calc(20px + env(safe-area-inset-bottom, 0px));
+    background: rgba(13, 18, 26, 0.97);
+    border-left: 1px solid rgba(120, 165, 220, 0.22);
+    overflow-y: auto;
+    z-index: 50;
+    transform: translateX(0);
+    transition: transform 0.24s cubic-bezier(0.22, 0.9, 0.34, 1);
+    box-shadow: -16px 0 42px rgba(0, 0, 0, 0.65);
+  }
+
+  .drawer-mobile-bar {
+    display: flex;
+  }
+
+  .brand-sub {
+    display: none;
+  }
+}
+
+/* Scale console cleanly to fit portrait tablet & phone viewports */
+@media (max-width: 560px) {
+  :root {
+    --cell-size: clamp(54px, min(calc((100vw - 88px) / 4), calc((100dvh - 300px) / 5)), 74px);
+    --cell-gap: 5px;
+  }
+  .top-bar {
+    padding: 9px 12px;
+  }
+  .brand-pill {
+    display: none;
+  }
+  .brand-title {
+    font-size: 16px;
+  }
+  .icon-btn {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+  .icon-btn .btn-label {
+    display: none;
+  }
+  .icon-btn.primary-toggle .btn-label,
+  .icon-btn.install-btn .btn-label {
+    display: inline;
+  }
+  .console-chassis {
+    width: auto;
+    padding: 14px 16px 18px;
+    border-radius: 42px 42px 34px 34px;
+  }
+  .hw-btn {
+    width: 38px;
+    height: 54px;
+  }
+}
+
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <!-- Top floating controls bar -->
+    <header class="top-bar">
+      <div class="brand-lockup">
+        <span class="brand-pill">BLOCK PUZZLE</span>
+        <h1 class="brand-title">PIECE PUZZL</h1>
+        <span class="brand-sub">520+ 關電子華容道</span>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn install-btn" id="btnInstallPwa" hidden title="安裝到平板主畫面，支援完全離線遊玩">
+          <span>📲</span>
+          <span class="btn-label">安裝到桌面</span>
+        </button>
+        <button class="icon-btn" id="btnFullscreen" title="切換全螢幕沉浸模式">
+          <span id="fsIcon">⛶</span>
+          <span class="btn-label">全螢幕</span>
+        </button>
+        <button class="icon-btn" id="btnMuteTop" title="靜音切換 (M / 同時按 < >)">
+          <span id="muteIcon">🔊</span>
+          <span class="btn-label">音效</span>
+        </button>
+        <button class="icon-btn primary-toggle" id="btnTogglePanel" title="展開/收合輔助側欄">
+          <span id="panelToggleIcon">◫</span>
+          <span class="btn-label" id="panelToggleText">收合側欄</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main workspace: Handheld Console + Collapsible Side HUD -->
+    <main class="workspace">
+      <!-- LEFT / CENTER: Realistic Handheld Console -->
+      <section class="console-stage" aria-label="PIECE PUZZL 掌機主體">
+        <div class="console-chassis" id="consoleChassis">
+          <!-- Side grip ridges -->
+          <div class="grip grip-left" aria-hidden="true"></div>
+          <div class="grip grip-right" aria-hidden="true"></div>
+
+          <!-- Top logo -->
+          <div class="console-logo">SLIDING</div>
+
+          <!-- Top deck: 4x5 LED Screen + 3 Physical Buttons -->
+          <div class="console-top-deck">
+            <!-- 4x5 LED Matrix Display -->
+            <div class="led-module">
+              <div class="led-bezel" id="ledBezel">
+                <div class="led-grid" id="ledGrid" aria-label="4x5 LED 矩陣螢幕"></div>
+                <div class="led-overlay-flash" id="ledFlash"></div>
+              </div>
+              <div class="mini-oled" id="miniOled">
+                <span class="oled-lvl" id="oledLvl">LV.001</span>
+                <span class="oled-sep">|</span>
+                <span class="oled-time" id="oledTime">000s</span>
+                <span class="oled-grade grade-A" id="oledGrade">A</span>
+              </div>
+            </div>
+
+            <!-- 3 Tactile Hardware Buttons -->
+            <div class="hw-buttons">
+              <div class="hw-btn-slot">
+                <span class="hw-glyph">○</span>
+                <button
+                  class="hw-btn hw-btn-red"
+                  id="hwBtnO"
+                  title="短按：開始/重設本關計時 | 長按：待機開關"
+                  aria-label="電源與計時按鈕 O"
+                >
+                  <span class="hold-ring"></span>
+                  <span class="hw-cap"></span>
+                </button>
+                <span class="hw-caption">ON/OFF</span>
+              </div>
+
+              <div class="hw-btn-slot">
+                <span class="hw-glyph">◀</span>
+                <button
+                  class="hw-btn hw-btn-gray"
+                  id="hwBtnLeft"
+                  title="短按：上一關（教學模式：上一步）| 長按：進入/退出教學模式"
+                  aria-label="左鍵：上一關或教學模式"
+                >
+                  <span class="hold-ring"></span>
+                  <span class="hw-cap"></span>
+                </button>
+                <span class="hw-caption">TEACH</span>
+              </div>
+
+              <div class="hw-btn-slot">
+                <span class="hw-glyph">▶</span>
+                <button
+                  class="hw-btn hw-btn-gray"
+                  id="hwBtnRight"
+                  title="短按：下一關（教學模式：下一步）| 長按：快跳 50 關（教學模式：快進 10 步）"
+                  aria-label="右鍵：下一關或快跳 50 關"
+                >
+                  <span class="hold-ring"></span>
+                  <span class="hw-cap"></span>
+                </button>
+                <span class="hw-caption">+50 / +10</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Status strip between top deck and magnetic tray -->
+          <div class="console-status-strip">
+            <span class="status-pill" id="modeBadge">PLAY MODE</span>
+            <span class="status-hint" id="consoleHint">拖曳或點擊方塊滑動至底部綠色出口</span>
+          </div>
+
+          <!-- 4x5 Magnetic Induction Board Well -->
+          <div class="board-frame">
+            <div class="board-well" id="boardWell">
+              <!-- Static 20 magnetic grid cells -->
+              <div class="board-grid-bg" id="boardGridBg" aria-hidden="true"></div>
+
+              <!-- Glowing Green 2x2 Game Clearance Exit Zone (cols 1-2, rows 3-4) -->
+              <div class="exit-zone" aria-hidden="true">
+                <div class="exit-arrows">
+                  <span>⌄</span>
+                  <span>⌄</span>
+                </div>
+                <div class="exit-ring-outer">
+                  <div class="exit-ring-inner">
+                    <div class="exit-core"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Dynamic Piece Layer -->
+              <div class="pieces-layer" id="piecesLayer"></div>
+
+              <!-- Teaching Mode Arrow Overlay -->
+              <div class="teaching-overlay" id="teachingOverlay" hidden></div>
+
+              <!-- Standby Curtain -->
+              <div class="standby-overlay" id="standbyOverlay" hidden>
+                <div class="standby-text">STANDBY</div>
+                <div class="standby-sub">點擊 O 鍵或任意鍵喚醒</div>
+              </div>
+
+              <!-- Victory Overlay on Console -->
+              <div class="victory-overlay" id="victoryOverlay" hidden>
+                <div class="victory-card">
+                  <div class="victory-badge" id="victoryGrade">A</div>
+                  <div class="victory-title">GAME CLEARANCE!</div>
+                  <div class="victory-sub" id="victoryGradeLabel">專家級 · Expert</div>
+                  <div class="victory-stats">
+                    <div>
+                      <span class="v-label">用時</span>
+                      <strong id="victoryTime">0.0s</strong>
+                    </div>
+                    <div>
+                      <span class="v-label">步數</span>
+                      <strong id="victorySteps">0</strong>
+                    </div>
+                    <div>
+                      <span class="v-label">最佳解</span>
+                      <strong id="victoryOptimal">0</strong>
+                    </div>
+                  </div>
+                  <div class="victory-new-best" id="victoryNewBest" hidden>★ 新紀錄！</div>
+                  <div class="victory-actions">
+                    <button class="v-btn secondary" id="btnVictoryReplay">重玩本關</button>
+                    <button class="v-btn primary" id="btnVictoryNext">下一關 ▶</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom speaker & accent -->
+          <div class="console-footer" aria-hidden="true">
+            <div class="speaker-grille">
+              <span></span><span></span><span></span><span></span><span></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT: Collapsible Auxiliary HUD Sidebar (Slide-over Drawer on tablets/phones) -->
+      <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+      <aside class="side-panel" id="sidePanel" aria-label="輔助側欄">
+        <div class="drawer-mobile-bar">
+          <span>輔助面板與題庫</span>
+          <button class="icon-btn" id="btnCloseDrawer" type="button">✕ 關閉</button>
+        </div>
+        <!-- Current Level Info Card -->
+        <div class="panel-card">
+          <div class="level-header-row">
+            <div>
+              <span class="tier-badge" id="hudTierBadge">GETTING STARTED</span>
+              <h2 class="level-title" id="hudLevelTitle">關卡 #1</h2>
+            </div>
+            <div class="best-badge" id="hudBestBadge">尚未通關</div>
+          </div>
+
+          <div class="telemetry-grid">
+            <div class="tele-box">
+              <span class="tele-label">目前步數</span>
+              <div class="tele-value">
+                <span id="hudSteps">0</span>
+                <small id="hudOptimal">/ 最佳 3</small>
+              </div>
+            </div>
+            <div class="tele-box">
+              <span class="tele-label">計時器 (上限 999s)</span>
+              <div class="tele-value">
+                <span id="hudTimer">000.0s</span>
+                <small class="grade-chip grade-A" id="hudLiveGrade">A 專家</small>
+              </div>
+            </div>
+          </div>
+
+          <!-- Official Manual Rating Timeline (0..999s + 6 beep milestones) -->
+          <div class="rating-meter">
+            <div class="rating-bar-track">
+              <div class="rating-bar-fill" id="ratingBarFill"></div>
+            </div>
+            <div class="rating-scale">
+              <span>A<br><small>20s</small></span>
+              <span>B<br><small>60s</small></span>
+              <span>C<br><small>300s</small></span>
+              <span>D<br><small>500s</small></span>
+              <span>E<br><small>700s</small></span>
+              <span>F<br><small>800s</small></span>
+            </div>
+            <div class="milestone-note" id="milestoneNote">下次計時提示音：20s（1 聲）</div>
+          </div>
+
+          <!-- Quick Action Controls -->
+          <div class="quick-actions">
+            <button class="act-btn" id="btnUndo" title="復原一步 (Z)">↶ 復原</button>
+            <button class="act-btn" id="btnReset" title="重置本關 (R)">↻ 重置</button>
+            <button class="act-btn accent" id="btnTeach" title="BFS 即時教學解題 (T)">💡 教學模式</button>
+          </div>
+        </div>
+
+        <!-- Teaching Mode Drawer (visible when active) -->
+        <div class="panel-card teaching-card" id="teachingPanel" hidden>
+          <div class="teaching-head">
+            <h3>💡 教學模式（BFS 最佳解）</h3>
+            <span class="teaching-progress" id="teachStepCounter">0 / 0</span>
+          </div>
+          <p class="teaching-desc" id="teachMoveDesc">計算最短路徑中...</p>
+          <div class="teaching-controls">
+            <button class="t-btn" id="btnTeachPrev">◀ 上一步</button>
+            <button class="t-btn primary" id="btnTeachNext">下一步 ▶</button>
+            <button class="t-btn" id="btnTeachFast">快進 +10 ⏩</button>
+          </div>
+          <div class="teaching-controls secondary-row">
+            <button class="t-btn" id="btnTeachAuto">▶ 自動示範</button>
+            <button class="t-btn danger" id="btnTeachExit">退出教學</button>
+          </div>
+        </div>
+
+        <!-- 525 Levels Browser -->
+        <div class="panel-card levels-card">
+          <div class="levels-head">
+            <div>
+              <h3>題庫瀏覽</h3>
+              <span class="progress-text" id="hudOverallProgress">已通關 0 / 524</span>
+            </div>
+            <form class="jump-form" id="jumpForm">
+              <input
+                type="number"
+                id="jumpInput"
+                min="1"
+                max="524"
+                placeholder="跳關 #"
+                aria-label="輸入關卡編號跳轉"
+              />
+              <button type="submit">GO</button>
+            </form>
+          </div>
+
+          <div class="tier-tabs" id="tierTabs"></div>
+          <div class="levels-grid" id="levelsGrid"></div>
+        </div>
+
+        <!-- Save Export / Import & LED Legend -->
+        <div class="panel-card save-card">
+          <div class="save-row">
+            <span class="save-label" id="saveModeLabel">💾 存檔管理</span>
+            <div class="save-actions">
+              <button class="s-btn" id="btnExportSave" title="下載目前通關紀錄 JSON 備份">匯出存檔</button>
+              <button class="s-btn" id="btnImportSave" title="從 JSON 檔案還原通關紀錄">匯入存檔</button>
+              <input type="file" id="importSaveInput" accept=".json,application/json" hidden />
+            </div>
+          </div>
+          <div class="save-feedback" id="saveFeedback" hidden></div>
+        </div>
+
+        <!-- LED Legend & Physical Controls Reference -->
+        <details class="panel-card legend-card">
+          <summary>LED 圖示與實體按鍵說明</summary>
+          <div class="legend-body">
+            <div class="led-legend">
+              <span><i class="dot dot-R"></i> 紅燈：2×2 大方塊</span>
+              <span><i class="dot dot-B"></i> 藍燈：直向 1×2 長條</span>
+              <span><i class="dot dot-G"></i> 綠燈：橫向 2×1 長條</span>
+              <span><i class="dot dot-Y"></i> 黃燈：1×1 小方塊</span>
+            </div>
+            <ul class="key-list">
+              <li><b>紅鍵 O</b>：短按重設計時／長按待機</li>
+              <li><b>左鍵 ◀</b>：短按上一關（教學：上一步）／長按切換教學模式</li>
+              <li><b>右鍵 ▶</b>：短按下一關（教學：下一步）／長按 +50 關（教學：+10 步）</li>
+              <li><b>快捷鍵</b>：<code>Z</code> 復原 · <code>R</code> 重置 · <code>T</code> 教學 · <code>M</code> 靜音 · <code>←/→</code> 切關或步進</li>
+            </ul>
+          </div>
+        </details>
+      </aside>
+    </main>
+  </div>
+  <script>
+window.PWA_ENABLED = true;
+
+window.STANDALONE_DATA = {"version":1,"total_levels":524,"tiers":[{"id":"getting_started","en":"GETTING STARTED","zh":"入門","start":1,"end":10},{"id":"elementary","en":"ELEMENTARY","zh":"初級","start":11,"end":30},{"id":"intermediate","en":"INTERMEDIATE","zh":"中級","start":31,"end":60},{"id":"advanced","en":"ADVANCED","zh":"進階","start":61,"end":100},{"id":"elite","en":"ELITE","zh":"菁英","start":101,"end":200},{"id":"grandmaster","en":"GRANDMASTER","zh":"大師","start":201,"end":500},{"id":"expert","en":"EXPERT","zh":"專家","start":501,"end":524}],"levels":[[1,0,3,14,"手冊範例：初試啼聲","R10Y12Y22"],[2,0,2,4,null,"B00Y10G20Y11Y21Y22Y32G03R23Y04"],[3,0,3,2,null,"G00G20G01G21Y02Y22Y32R03Y23B33"],[4,0,4,9,"暖身：左右開弓","B00R10B30Y12Y22Y13"],[5,0,4,2,null,"B00Y20Y30Y11B31G02B22R03Y33Y24Y34"],[6,0,5,2,null,"B00Y10Y20G11Y31Y02G12B03B13R23"],[7,0,5,10,"暖身：橫木擋道","R00B30G02Y22Y23"],[8,0,7,2,null,"B20B30G01G02G22R03G23Y24Y34"],[9,0,8,2,null,"Y00G20G01Y21B31G02Y22B03Y13R23"],[10,0,8,2,null,"G00B20Y30G01Y31Y12B22Y32R03B33"],[11,1,8,2,null,"B00Y10Y20B30B11Y02G22R03Y23B33"],[12,1,8,2,null,"Y00B10B20B31Y02Y12Y22G03R23Y04Y14"],[13,1,9,2,null,"G00Y20B30Y01G11R02G22B23B33"],[14,1,9,2,null,"G00Y01G11Y31G02G22G03R23Y04Y14"],[15,1,9,2,null,"G00B20B30G01R02G22B33Y04Y14"],[16,1,10,2,null,"G10Y30G01Y31G02G22R03B23B33"],[17,1,10,2,null,"Y20B30B01G11G12Y32R03B23B33"],[18,1,10,2,null,"Y00B20Y01B11B31B02Y22B13R23Y04"],[19,1,11,2,null,"G00B30G01B21Y12Y32B03B13R23"],[20,1,11,2,null,"Y10B20Y30G01Y31G02Y22B32R03B23"],[21,1,11,2,null,"Y00B10Y20B30Y01B21B02B12R23Y04"],[22,1,11,2,null,"G00G20B01R11Y31Y32B03Y23B33Y24"],[23,1,12,2,null,"G00G20G01R21G02B03Y13Y33Y14Y24"],[24,1,12,2,null,"B00B10B20Y30R02B22B32Y04Y24Y34"],[25,1,13,2,null,"Y00Y10G20G01B21B31B02B12R23"],[26,1,13,2,null,"B00G10B11G21Y02Y22B03B13R23"],[27,1,14,2,null,"G00G20Y01G11B31B02B12R23Y14"],[28,1,14,2,null,"G00G20G01B21B31R02B23Y04Y14"],[29,1,14,2,null,"G00G20R11B31Y02B13Y23B33Y04Y24"],[30,1,15,2,null,"Y00Y10G20G01G21G12B32R03B23"],[31,2,15,2,null,"Y00B10B20B30Y01B02B12R22Y14Y24"],[32,2,15,2,null,"Y00Y10G20G01R21G02B03B13Y24Y34"],[33,2,15,2,null,"G00G20Y01B11R21Y02B03B13Y24Y34"],[34,2,16,2,null,"G00G20B01R21B12B03Y23Y33Y14Y24"],[35,2,16,2,null,"B00B10Y20B21B31R02B23Y33Y04Y34"],[36,2,16,2,null,"G00G20R01G21B22B32Y03Y13Y24Y34"],[37,2,17,2,null,"G00Y20Y30G01R21G02B03B13Y23Y33"],[38,2,17,2,null,"G00G20G01R21G02Y03Y23Y33G04Y34"],[39,2,17,2,null,"G00G20R11Y31B02B32B13Y23Y24Y34"],[40,2,18,4,"暖身：雙衛護駕","B00R10B30Y02G12Y32B03B33"],[41,2,18,2,null,"G00G20R01G21G22Y03G13Y04Y14Y34"],[42,2,18,2,null,"G00G20B01B11R21G03Y33Y04Y14Y34"],[43,2,19,2,null,"Y00G20Y01R11B31B02B13Y23B33Y24"],[44,2,19,2,null,"G00G20Y01B11R21Y02G03Y33G14Y34"],[45,2,19,2,null,"G00G20R01B21B31G03Y23Y04Y24Y34"],[46,2,19,2,null,"G00G20B01Y11R21Y03Y13B23B33Y14"],[47,2,20,2,null,"G00G20B11R21Y02Y03G13Y33G04Y24"],[48,2,20,2,null,"G00G20R01G21Y03B13B23Y33Y04Y34"],[49,2,20,2,null,"G00G20G01R21B02B12Y33G14Y34"],[50,2,21,2,null,"G00G20R01Y21Y31B32Y03G13Y14G24"],[51,2,21,2,null,"G00R20G01G12G03G23Y04Y14Y24Y34"],[52,2,22,2,null,"G00Y20Y30R01B21B31B03B13Y23Y33"],[53,2,22,2,null,"G00G20R01B31B22Y13Y33G04G24"],[54,2,23,2,null,"G00Y20Y30Y01B11R21G03Y33Y04G14Y34"],[55,2,23,2,null,"G00G20R01Y21Y31Y22B32G13Y04Y14Y34"],[56,2,23,2,null,"G00G20R01B21Y31Y32B03B13Y23Y34"],[57,2,23,2,null,"R00G20G21Y02B12Y22Y32B03B33Y14"],[58,2,24,2,null,"G00Y30B11R21Y02Y03B13B23B33Y04"],[59,2,25,2,null,"Y00G10B30Y01R11Y32Y13Y23Y33G04G24"],[60,2,25,2,null,"G00G20R01Y21Y22B32G03Y23G04Y24"],[61,3,25,2,null,"Y00G10B30Y01R11B32B03Y23G14Y34"],[62,3,25,2,null,"G00R20G01Y02Y12G22G03G23Y14Y34"],[63,3,25,2,null,"G00Y20B30B01R11B32G13Y04Y24Y34"],[64,3,25,2,null,"G00R20G01Y02Y12B22B32B13Y24Y34"],[65,3,26,2,null,"Y00Y10G20Y01R11Y02B32B03B13B23"],[66,3,26,2,null,"Y00G10Y01Y11R21B12B03B23B33Y14"],[67,3,26,2,null,"B00B10G20R21Y12Y13G23G04Y24Y34"],[68,3,26,2,null,"R00G20G21Y02B22Y32B03Y13B33Y14"],[69,3,27,2,null,"R00G20G21Y02G22Y03Y13Y33G04G24"],[70,3,27,2,null,"R00G20Y21B31B02B22B33Y04Y14Y24"],[71,3,28,2,null,"R00G20G21Y02G12B32Y13B23G04"],[72,3,28,2,null,"R00G20G21Y02G12Y13B23B33G04"],[73,3,28,2,null,"G00R20G01Y02G22Y03G13Y33G14Y34"],[74,3,29,2,null,"B00Y10G20Y11R21B12Y03Y23B33G04"],[75,3,29,2,null,"Y00Y10G20R01G21B22B32G03Y04Y34"],[76,3,30,2,null,"G00G20Y01R21Y12G03B23B33G04"],[77,3,30,2,null,"G00G01R21Y02Y12Y03G13Y33G04G24"],[78,3,31,2,null,"R20G01G02Y22Y32Y03Y13G23G04G24"],[79,3,31,2,null,"G00Y20B30R01B22Y32G03Y33G14Y34"],[80,3,31,2,null,"R00G20G21B02G12B32Y04Y14Y24Y34"],[81,3,32,2,null,"G00R01G21Y22Y32G03B23B33G04"],[82,3,32,2,null,"R00G20G21Y02Y12B22G03Y33G04Y34"],[83,3,32,2,null,"G00G20G01R21Y03Y13G23Y04G14Y34"],[84,3,33,2,null,"R00G20Y21Y31B02B12Y22B32B23Y14"],[85,3,33,2,null,"Y00G10B30B01R11Y13B23B33Y04Y14"],[86,3,33,2,null,"R00G20G21G12Y32Y03G13Y04Y14G24"],[87,3,34,2,null,"G00G20R01Y31Y32G03Y23Y33G04G24"],[88,3,34,2,null,"G00R20G01G02Y32B13Y23Y33Y04G24"],[89,3,34,2,null,"G10R01G21Y22B32Y03G13G04Y24Y34"],[90,3,35,2,null,"Y00Y30R01G21G22G03B23B33Y04Y14"],[91,3,35,2,null,"G00R20G01Y02Y12G22Y03G13G04Y24"],[92,3,35,2,null,"Y00G20B01Y11R21B12B03B33Y14Y24"],[93,3,36,2,null,"Y00R10Y01Y31G02Y32B03B13B23B33"],[94,3,36,2,null,"G00R20G01B02Y12B32Y13Y23Y04G14"],[95,3,36,2,null,"G00G20G01R21Y12Y03G13Y33Y04G24"],[96,3,37,2,null,"Y00Y10G20R01Y21Y31G22G23G04G24"],[97,3,37,2,null,"R00G20Y21Y02B12Y22B32B03G14Y34"],[98,3,38,2,null,"R10Y30Y01Y31Y02G12B32B03B13B23"],[99,3,38,2,null,"Y00R10Y30Y01Y31B12G22B03B23B33"],[100,3,38,2,null,"G10Y30Y01B11R21Y02B03Y13B23B33"],[101,4,38,2,null,"B00Y10Y20B30R11Y02B03Y23B33G14"],[102,4,38,2,null,"G00G20R01Y21Y31Y22Y32G03G23G24"],[103,4,38,2,null,"G00G20Y01R11Y31Y02Y13G23G04G24"],[104,4,38,2,null,"R00G20B21B31Y02Y12Y03G13G04Y34"],[105,4,38,2,null,"G00R20G01B02Y12Y22Y32B23G04Y34"],[106,4,39,2,null,"G00G20B01Y11R21B12Y03Y23Y33G04"],[107,4,39,2,null,"G00Y20Y30R01G21B22B32G03G14"],[108,4,39,2,null,"G00G20R11Y31Y32B03Y13Y23B33G14"],[109,4,39,2,null,"G10Y30Y01R11Y31Y02G03G23G04G24"],[110,4,39,2,null,"G00G20Y01R11Y31Y03Y13G23G04G24"],[111,4,39,2,null,"R00G20G21B02B12Y22Y33G04G24"],[112,4,40,2,null,"G00G20R01Y21Y31G22G13Y33Y14G24"],[113,4,40,2,null,"B00G20B11R21Y02B03Y13Y23B33Y24"],[114,4,40,2,null,"G00B20Y30R01B31B22B03Y13Y33Y24"],[115,4,40,2,null,"G00B30R01B22Y32B03Y13B33Y14Y24"],[116,4,40,2,null,"B00Y10G20B11R21Y02G13Y33G14Y34"],[117,4,40,2,null,"G10G01R21G02B03G13Y33Y14Y24Y34"],[118,4,41,2,null,"R00G20G21Y02Y12Y22G03B23B33Y14"],[119,4,41,2,null,"R00G20B21Y31B02Y12B32Y13Y23G24"],[120,4,41,2,null,"G00Y30R01Y21B22Y32B03B13Y33G24"],[121,4,41,2,null,"Y00G10R11B31Y02B03B13Y23Y33G24"],[122,4,41,2,null,"G00R20G01Y02Y22B32Y03Y13G04G24"],[123,4,41,2,null,"R20G01B02Y12Y22Y32B13G23Y04G24"],[124,4,42,2,null,"Y00G10Y30R01Y21Y31G22G13G04G24"],[125,4,42,2,null,"Y00Y10R20G01B22B32Y03Y13G04G24"],[126,4,42,2,null,"G00R20G01Y22B32Y03G13Y04Y14G24"],[127,4,42,2,null,"B00G20B11R21B02Y13B23Y33Y04Y34"],[128,4,42,2,null,"B00G10B11R21B02B23Y33Y04Y14Y34"],[129,4,43,2,null,"G00R20B01Y11B12Y32Y23B33Y04G14"],[130,4,43,2,null,"Y00G10Y30B01R11B31Y03B13Y33G24"],[131,4,43,2,null,"Y00G10Y30R01G21Y32G03Y33G04G24"],[132,4,43,2,null,"Y00G10Y30R01Y31B22B32G03G14Y34"],[133,4,43,2,null,"G00B20B30R01B22B32Y03Y13Y14Y34"],[134,4,44,2,null,"G00Y20Y30Y01B11R21B03B23B33Y14"],[135,4,44,2,null,"R00G20B21Y31Y12B32B03Y13Y14G24"],[136,4,44,2,null,"G00R20Y01Y11G22B03Y13G23Y14G24"],[137,4,44,2,null,"G00R20G01B12Y22B32Y03Y04Y14G24"],[138,4,44,2,null,"G10Y30R01B31B22G03Y33Y04G14Y34"],[139,4,45,2,null,"R10Y30B01Y31G12B32B03Y13B23Y14"],[140,4,45,2,null,"Y00G10Y30Y11R21Y12G03G23G04G24"],[141,4,45,2,null,"G10R01B21B31Y03B13Y23Y33Y04G24"],[142,4,45,2,null,"G00R20Y01Y11G02G22B03Y33Y14G24"],[143,4,45,2,null,"R00Y20Y30G21G02G22Y23B33G04Y24"],[144,4,46,2,null,"Y00R10Y30B01Y31G22B03Y13G23G14"],[145,4,46,2,null,"Y20Y30G01R21Y02B12B03B23B33Y14"],[146,4,46,2,null,"G00G20Y01Y11B21G02B32R03G24"],[147,4,46,2,null,"G00G20Y01G21Y02R22B03B13G24"],[148,4,46,2,null,"R00Y20Y30G21G02Y22G03B33G04Y24"],[149,4,47,2,null,"R00G21B02Y12Y22B32Y13Y23G04G24"],[150,4,47,2,null,"Y00Y10G20G01R21G02G03Y23Y04G24"],[151,4,47,2,null,"G00B30R01B21Y32Y03G13Y33G04Y24"],[152,4,47,2,null,"G00R20Y01B11B02Y32Y13B23G04Y34"],[153,4,47,2,null,"G00B20B30R01G22G03Y23Y33Y24Y34"],[154,4,48,2,null,"G00R20Y11B12Y22Y32Y03B23B33G04"],[155,4,48,2,null,"R00Y20Y30G21B12Y22B32B03Y23G14"],[156,4,48,2,null,"G00R20Y01Y11B02B22B32Y13Y04G14"],[157,4,48,2,null,"G00Y20Y01B11R21Y02B03Y13G23G24"],[158,4,48,2,null,"Y00Y10G20R01G21G22G13Y33Y04G24"],[159,4,49,2,null,"R00Y20B30Y21Y02G22B03Y13B23B33"],[160,4,49,2,null,"B00Y10Y30B11R21Y02Y03B23B33G04"],[161,4,49,2,null,"G00R20Y01Y02G12B03B13G23G24"],[162,4,49,2,null,"R00G20Y21B31G12Y03B13Y23B33Y24"],[163,4,49,2,null,"R00G20Y31G02B22Y32G03G04Y24Y34"],[164,4,50,2,null,"G00R20Y11Y02G12B32B03Y13Y23G14"],[165,4,50,2,null,"Y10G20Y01R11Y31B02Y32G13B33G14"],[166,4,50,2,null,"Y00Y10G20R11B31Y02B03G13B33Y14"],[167,4,50,2,null,"Y10Y20Y30R01Y21G22G03G23G04G24"],[168,4,50,2,null,"R00G20Y21B31G02G03Y33G04Y24Y34"],[169,4,51,2,"經典名局：四路進兵","R00B20Y30Y31Y02Y12G22B03B13B23"],[170,4,51,2,null,"G00R20Y01Y02B12G22B03G23G14"],[171,4,51,2,null,"Y00Y10R20Y01Y11B02G12B13G23G24"],[172,4,51,2,null,"R00G20Y21Y31G02B32Y03Y23G04G24"],[173,4,51,2,null,"G00Y20B30R01B21Y32B03G13Y24Y34"],[174,4,51,2,null,"G00G20B11R21Y02G13Y33G04Y24Y34"],[175,4,52,2,null,"R00G20B21Y31G02G03B23Y33G04"],[176,4,52,2,null,"R00G20Y31Y02Y12G22B03B23B33Y14"],[177,4,52,2,null,"Y00Y10R20Y01Y11G02G03G23G04G24"],[178,4,52,2,null,"Y00G20G01Y21Y31B02B12R22G14Y34"],[179,4,52,2,null,"Y00B10R20B01B12G22B23Y33Y14Y34"],[180,4,53,2,null,"R00G20Y21B31G12G03Y23B33G04"],[181,4,53,2,null,"B00G20R11Y31Y02B32B03Y13Y23G14"],[182,4,53,2,null,"R00G20Y21B31G02G03Y23B33G14"],[183,4,53,2,null,"R00G20Y21Y31Y02G12B32Y23G04G24"],[184,4,53,2,null,"G00Y20B30R01B21Y03B13Y23Y04G24"],[185,4,54,2,null,"Y00Y10R20G01B12G22B03G23G14"],[186,4,54,2,null,"R00Y20Y30G21B22Y32B03Y13B33G14"],[187,4,54,2,null,"Y00Y10G20B01R21Y12Y13G23G04G24"],[188,4,54,2,null,"R10Y30B01Y31B22B32B03Y13Y14G24"],[189,4,54,2,null,"R00Y20Y30G21G02G22G13Y04G14Y34"],[190,4,55,2,null,"Y00Y10G20R01G21G22B23B33G04"],[191,4,55,2,null,"R00Y20Y30G21G02B22B32G03G14"],[192,4,55,2,null,"G00R20B01Y11G12B03Y13Y23B33Y14"],[193,4,55,2,null,"G00R20Y01B11B02B22Y32Y13Y14G24"],[194,4,55,2,null,"B00G20Y11R21B12B03Y23Y33Y14G24"],[195,4,56,2,null,"R00Y20Y30B21B31Y02Y12B03B13G23"],[196,4,56,2,null,"R00Y20Y30B21B02B12Y32B23Y33G04"],[197,4,56,2,null,"R00G20Y31Y02Y12B22Y32G03G04G24"],[198,4,56,2,null,"Y10G20Y01B11R21B02G23G04G24"],[199,4,56,2,null,"Y00G20B01Y11R21B12G23G04G24"],[200,4,56,2,null,"Y00R20Y01Y02Y12G22G03G23G04G24"],[201,5,56,2,null,"R00G20Y21B31Y22Y03G13Y33G04G24"],[202,5,56,2,null,"Y00Y10R20G01G02G22G03Y23Y04G24"],[203,5,56,2,null,"B00Y10G20R21Y02G03G23Y04Y14G24"],[204,5,56,2,null,"R00G20Y21Y31G02G22Y03G13G04Y24"],[205,5,56,2,null,"G00B30Y01R11B02Y32Y23B33G04Y24"],[206,5,56,2,null,"R00G20B21B31G02G13Y33G04Y34"],[207,5,56,2,null,"Y10R20Y11G02G22G03G23Y04G14Y34"],[208,5,57,2,null,"B10R20B01Y12B22Y32Y03Y13B33G04"],[209,5,57,2,null,"B00R10Y30Y31B02B12G22Y23B33Y04"],[210,5,57,2,null,"R00B20B30B22Y32Y03Y13B33Y04G14"],[211,5,57,2,null,"R00B20B30Y02B12Y22B03Y23Y33G24"],[212,5,57,2,null,"G00Y20B30R01Y21B22G03G04G24"],[213,5,57,2,null,"Y00Y10G20B11R21B02G23G04G24"],[214,5,57,2,null,"Y00B10G20Y01R21Y03Y13G23G04G24"],[215,5,57,2,null,"G00Y20B01Y11R21Y03Y13G23G04G24"],[216,5,58,2,null,"Y00G20B01B11R21B03Y13Y23Y33G24"],[217,5,58,2,null,"Y00R10Y01B31G02B22Y03B13Y04G24"],[218,5,58,2,null,"B00G20Y11R21B02B13Y23Y33Y04G24"],[219,5,58,2,null,"G00Y20Y11R21G02B03Y13G23Y14G24"],[220,5,58,2,null,"R00Y20Y30B21B31Y02B12B03G14Y34"],[221,5,58,2,null,"R00G20B31G02Y22G03Y33Y04G14Y34"],[222,5,58,2,null,"R00B20B30Y02G12B03B13Y23Y24Y34"],[223,5,58,2,null,"R00G20Y21B31Y02B12B22G04Y24Y34"],[224,5,59,2,null,"Y10R20Y01B11B02Y32Y13B23B33G04"],[225,5,59,2,null,"G00R20B01B11G22G03G23Y04Y14"],[226,5,59,2,null,"Y00B10G20R21B12Y03G23G04G24"],[227,5,59,2,null,"G00R20B01Y11Y22Y32G03Y23G04G24"],[228,5,59,2,null,"R00G20Y21B31G02Y03G13Y33Y04G24"],[229,5,59,2,null,"Y00G10B30R11Y32B03G13B33Y14Y24"],[230,5,59,2,null,"G00R20Y01B11B02B32G13Y04Y14Y24"],[231,5,59,2,null,"G00Y20B30R01Y21G22G03G23Y24Y34"],[232,5,60,2,null,"Y00B10R20B12Y22Y32B03Y23B33G14"],[233,5,60,2,null,"Y00Y10G20R01G21Y22B32G13Y14G24"],[234,5,60,2,null,"Y00R10B30Y01B02G12B32Y13Y14G24"],[235,5,60,2,null,"G00R20Y11Y02G12B03B13Y23B33Y24"],[236,5,60,2,null,"Y10R20B01Y11B12Y22B32B23G04Y34"],[237,5,60,2,null,"R00G20B21B31G02G03G23Y04Y34"],[238,5,60,2,null,"R00G20Y21B31B02B12Y22Y04G14Y34"],[239,5,60,2,null,"Y00G20B01R21Y12G03G23G04Y24Y34"],[240,5,61,2,null,"G00B20R01Y22Y32Y03Y13B23B33G04"],[241,5,61,2,null,"Y10Y20B01Y11R21B12B03Y23B33G14"],[242,5,61,2,null,"G10B30R01Y21B32G03Y23G04G24"],[243,5,61,2,null,"B00G20Y11R21Y02Y12G03Y33G04G24"],[244,5,61,2,null,"G00B30R01B22Y32G03Y33G04G24"],[245,5,61,2,null,"G20R01B21B31G03Y23Y33G04G24"],[246,5,61,2,null,"R00Y20Y30G21G02B32Y03G13G04Y34"],[247,5,61,2,null,"G00R20Y01Y11B02G12G13Y33G04Y34"],[248,5,62,2,null,"B00B10R20G02Y22B32Y03Y13B23Y14"],[249,5,62,2,null,"Y00Y10G20R01B21B32G03G04G24"],[250,5,62,2,null,"R00G20B21G02B32Y13Y23G04G24"],[251,5,62,2,null,"G00B30R01B21Y32G03Y33G04G24"],[252,5,62,2,null,"Y00G10B30R11Y02Y32G03Y33G04G24"],[253,5,62,2,null,"R00B30B21B12B32Y03Y23Y04Y14G24"],[254,5,62,2,null,"R00Y20Y30B21B31B02B12G23Y04Y24"],[255,5,62,2,null,"G00Y20B30R01B21B32Y23G04Y24Y34"],[256,5,63,2,null,"R00B20Y30B31Y02B12B22Y03Y33G04"],[257,5,63,2,null,"G00Y20Y30Y01R11Y31B02G13G04G24"],[258,5,63,2,null,"G00B20B30R01Y32G13Y33G04G24"],[259,5,63,2,null,"Y00R10B30B01Y12B22B32Y13Y14G24"],[260,5,63,2,null,"G00R20B01Y11G22G03Y23Y04Y14G24"],[261,5,63,2,null,"R00B20B30Y02Y12G22B13B23Y33Y34"],[262,5,63,2,null,"G00R20B01B12G22G23G04Y24Y34"],[263,5,63,2,null,"G00Y20B01R11B31B13G23Y04Y24Y34"],[264,5,64,2,null,"R00B20Y30B02Y12Y22Y13B23B33G04"],[265,5,64,2,null,"G00Y20B30R01B22B32Y03Y13Y04G14"],[266,5,64,2,null,"R00G20B21B31G02Y13G23Y04G14"],[267,5,64,2,null,"G00R01Y21Y31G22Y03G13B33Y04G14"],[268,5,64,2,null,"Y00G10Y30B01R11Y03G13Y33G04G24"],[269,5,64,2,null,"G00R20B11Y02G22Y03B13Y23B33Y24"],[270,5,64,2,null,"Y10B20R01B31B22G03B33Y04Y14Y24"],[271,5,64,2,null,"G00R20Y11G12Y32B03Y13G23G14Y34"],[272,5,65,2,null,"G00B20Y30R01B31G03Y23B33Y04Y14"],[273,5,65,2,null,"Y10G20Y01B11R21B02B13Y23Y33G24"],[274,5,65,2,null,"Y10G20Y01B11R21Y02G03Y33G04G24"],[275,5,65,2,null,"Y00Y10G20B11R21G03Y23Y33G04G24"],[276,5,65,2,null,"Y00Y20B30R01Y21B22B32B03Y14G24"],[277,5,65,2,null,"G20R01B21B31G03G23Y04Y14G24"],[278,5,65,2,null,"R00B20Y30B31B02Y12B22Y33G04Y34"],[279,5,65,2,null,"G00R20B01B11G22G13Y33G04Y34"],[280,5,66,2,"經典名局：齊頭並進","B00R10B30Y02Y12Y22Y32B03G13B33"],[281,5,66,2,null,"R00B20Y30Y31Y02B12B22Y32B33G14"],[282,5,66,2,null,"B00B10R20Y02B12B32Y03Y23Y14G24"],[283,5,66,2,null,"R00G20Y21B31G02Y03Y13G23G04Y24"],[284,5,66,2,null,"B00Y10Y20Y30R21B02B12B33G04Y24"],[285,5,66,2,null,"R00G20Y21Y02G22Y03G13B33G04Y24"],[286,5,66,2,null,"Y00Y10R20Y02B12B22B32B03G14Y34"],[287,5,66,2,null,"G00R20B01B11G22G13Y33G14Y34"],[288,5,66,2,null,"B00B10R20G12Y32B03B23Y33Y14Y34"],[289,5,67,2,null,"G00Y20B30Y01R11Y02Y32G03G23G14"],[290,5,67,2,null,"G00Y20Y30R01G21Y03G13B33Y04G14"],[291,5,67,2,null,"R00Y30Y21Y31Y12B22B32B03B13G24"],[292,5,67,2,null,"Y00G10Y30R11Y31B02Y32G13G04G24"],[293,5,67,2,null,"G10B30R01B21G03G23Y04Y14G24"],[294,5,67,2,null,"R00Y20Y30B31B02Y12B22B33G04Y24"],[295,5,67,2,null,"B00Y10G20B11R21Y02B03Y33G14Y34"],[296,5,67,2,null,"B00R10B30B22B32Y03Y13G04Y24Y34"],[297,5,68,2,null,"G00R20Y01B11Y02Y22Y32B03B13G23"],[298,5,68,2,null,"R00Y20Y30B21B31B03Y13Y23B33G14"],[299,5,68,2,null,"R00G20Y21B31Y02B12Y03B33Y04G14"],[300,5,68,2,null,"R00G20B31G02Y03G13B33Y04G14"],[301,5,68,2,null,"G00B20R01Y31B22B32Y03Y13G04Y24"],[302,5,68,2,null,"G00B20B30R01G22G03G23Y04Y24"],[303,5,68,2,null,"Y00R10B30B01G12Y32B03Y13G23Y34"],[304,5,68,2,null,"B00G20Y11R21B02B13G23Y04Y24Y34"],[305,5,69,2,null,"R00G20Y21Y31G12Y03B13B23B33Y04"],[306,5,69,2,null,"Y00Y10R20Y01B11Y22B32B03B13G24"],[307,5,69,2,null,"Y10Y20Y30B01R21Y12G03G23G04G24"],[308,5,69,2,null,"Y00B10Y30Y01R21Y12G03G23G04G24"],[309,5,69,2,null,"B00B10G20R21G02Y03Y33G04G24"],[310,5,69,2,null,"G00Y20B01R21Y12Y03G13Y33G04G24"],[311,5,69,2,null,"Y00B10G20R21B02B12Y23Y33Y04G24"],[312,5,69,2,null,"B00R10B31Y02Y12Y22B03G13B33Y24"],[313,5,70,2,null,"B00Y10R20B11B02Y32Y13B23Y33G04"],[314,5,70,2,null,"Y00G10B30R01Y21Y32Y13G23G04G24"],[315,5,70,2,null,"Y00R10B01Y31B12B22Y32B33G04Y24"],[316,5,70,2,null,"B00B10G20R21B02Y13Y23Y33G04Y24"],[317,5,70,2,null,"R10B30B01Y12Y22B32Y03B23G04Y34"],[318,5,70,2,null,"B00R20Y02B12B22B32Y03Y04G14Y34"],[319,5,70,2,null,"R00B20B30B02B32Y13Y23G04Y24Y34"],[320,5,71,2,null,"G00R20B01G12Y32B03G13Y33G14"],[321,5,71,2,null,"G00B20Y30R01B31B22Y03Y13Y33G24"],[322,5,71,2,null,"Y00Y10R20Y01B11Y02G22G23G04G24"],[323,5,71,2,null,"Y00Y10Y30Y01R11B31G03G23G04G24"],[324,5,71,2,null,"Y00G10R01Y21B31Y22Y03G23G04G24"],[325,5,71,2,null,"R00Y30B21B31B02Y12B13Y33Y04G24"],[326,5,71,2,null,"B00B10G20R21G02G03Y33G04Y24"],[327,5,72,2,null,"R00G20B31Y02G12Y03G13B33G04"],[328,5,72,2,null,"G00B20B30R01G22Y03G13Y04G24"],[329,5,72,2,null,"Y00G10B30R01Y21G22Y03G13G14Y34"],[330,5,72,2,null,"B00G10Y30Y11R21G02G13Y33G14Y34"],[331,5,72,2,null,"B00R20Y11G12B32B03Y13B23Y14Y34"],[332,5,72,2,null,"Y00Y10G20B01R21B12B03G23Y24Y34"],[333,5,72,2,null,"Y00R10B01B31B12B22Y03G04Y24Y34"],[334,5,73,2,null,"R00B30Y02G12B32Y03B13Y23Y04G24"],[335,5,73,2,null,"G10B30R11Y02Y32G03G23Y04Y14G24"],[336,5,73,2,null,"G00Y20B30R01Y21B22B32Y03G04Y24"],[337,5,73,2,null,"R00B30Y21B02G12B32Y13Y23G04Y34"],[338,5,73,2,null,"B10G20Y01R21B02B12Y23Y33G04Y34"],[339,5,73,2,null,"B00B10G20R21Y02B12G23Y04Y14Y34"],[340,5,73,2,null,"Y00R10B30B01B12B32Y03G04Y24Y34"],[341,5,74,2,null,"B00Y10R20B11B02Y22Y32Y23B33G14"],[342,5,74,2,null,"R00B30Y21Y02Y22Y32G03G23G04G24"],[343,5,74,2,null,"Y00G20R01B21Y31Y03Y13G23G04G24"],[344,5,74,2,null,"G10B01B11R21G03Y23Y33G04G24"],[345,5,74,2,null,"B00G10Y30Y11R21G02Y03G23G04Y24"],[346,5,74,2,null,"B00R20Y11Y12Y22B32B03G13G14Y34"],[347,5,74,2,null,"Y00R10B30B02B12B22Y33Y04G14Y34"],[348,5,75,2,null,"R00B20Y30B31Y02G12B03Y13Y23B33"],[349,5,75,2,null,"B00B10R20Y12Y22Y32G03B23B33Y04"],[350,5,75,2,null,"R00Y30Y21B31Y12Y22G03G23G04G24"],[351,5,75,2,null,"B00B10R20Y12B22B03Y13Y33Y14G24"],[352,5,75,2,null,"R00Y20B30B21G02Y03B13B23Y33Y34"],[353,5,75,2,null,"R00Y20B30B21B02B12Y32G23Y04Y34"],[354,5,75,2,null,"G00Y30B01R21Y12G03G23Y04G14Y34"],[355,5,76,2,null,"Y00R10Y30B01B31Y12Y13B23B33G04"],[356,5,76,2,null,"B00R10B30Y02G12B03Y13B23Y33Y14"],[357,5,76,2,null,"Y00R10Y30B01Y31Y12G22G13G04G24"],[358,5,76,2,null,"B00R10Y30Y02Y22Y32G03G23G04G24"],[359,5,76,2,null,"B00Y10R20Y02Y12G22Y03G23G04G24"],[360,5,76,2,null,"G10B30R11Y02Y32G03G23Y04G14Y34"],[361,5,76,2,null,"R10B30G02Y22B32B03B13Y23Y24Y34"],[362,5,77,2,"經典名局：兵分三路","Y00R10Y30B01B31G12B03Y13Y23B33"],[363,5,77,2,null,"Y00B10R20B01G12B03Y13B23Y33Y14"],[364,5,77,2,null,"Y00Y10R20B02B12G22B23B33Y04Y14"],[365,5,77,2,null,"R00G20B21B31Y02Y03G23G04G24"],[366,5,77,2,null,"R00Y20B30Y21Y02G12Y13G23G04G24"],[367,5,77,2,null,"R10B30B01Y12B22Y32Y03B13Y04G24"],[368,5,77,2,null,"R00B20B30G12Y32Y03B13Y23B33Y24"],[369,5,77,2,null,"B00Y10R20B11Y02B22G03B33Y14Y24"],[370,5,78,2,null,"B00B10R20Y12G22Y03B23B33Y04Y14"],[371,5,78,2,null,"Y00R10Y30B01Y31G22Y03G23G04G24"],[372,5,78,2,null,"Y00B10R20Y12G22Y03Y13G23G04G24"],[373,5,78,2,null,"Y10R20B01Y11G12Y32G03Y23G04G24"],[374,5,78,2,null,"Y00R10B30Y01G02Y22G03Y33G04G24"],[375,5,78,2,null,"G10Y30B01R11Y32Y03G13Y33G04G24"],[376,5,78,2,null,"R00Y20B30Y02B12Y22B32B23G04Y34"],[377,5,78,2,"經典名局：將擁曹營","R10B01B31B12B22Y03Y33G04Y24Y34"],[378,5,79,2,"經典名局：指揮若定","B00R10B30Y02G12Y32B03Y13Y23B33"],[379,5,79,2,null,"R00Y20B30Y21G02G22Y03Y13G04G24"],[380,5,79,2,null,"G00R20B01B12Y22Y32G23G04G24"],[381,5,79,2,null,"B10R20Y01Y02G12Y03Y13G23G04G24"],[382,5,79,2,null,"Y00R10Y30Y01B31G12G03Y33G04G24"],[383,5,79,2,null,"Y00R10B30Y01G02G03Y23Y33G04G24"],[384,5,79,2,null,"B00B10R20G02Y32B03B13Y23Y33Y24"],[385,5,79,2,null,"R00Y20B30G02Y32B03B13B23Y33Y34"],[386,5,80,2,null,"B00Y20Y11R21G02Y03B13B23B33Y04"],[387,5,80,2,null,"R00B20B30Y02G12Y32B03Y13B23Y14"],[388,5,80,2,null,"Y10R20B01B11B22Y32G03B33Y04Y14"],[389,5,80,2,null,"Y10Y20B30R01G22Y03Y13G23G04G24"],[390,5,80,2,null,"Y00G10Y01R11Y02B32G03Y23G04G24"],[391,5,80,2,null,"Y00B10R20B01Y12G22B03Y13B23Y34"],[392,5,80,2,null,"R00B30Y02B12B22B32Y03Y04G14Y34"],[393,5,81,2,null,"R00Y30B21B31B02Y12G13B33Y04Y14"],[394,5,81,2,null,"R00Y21Y31Y02G12B32Y03G13G04G24"],[395,5,81,2,null,"R10Y30Y01B02G12Y32Y13G23G04G24"],[396,5,81,2,null,"R00B30Y21G02Y32Y03Y13G23G04G24"],[397,5,81,2,null,"Y00G20Y01R11Y02B32G03Y23G04G24"],[398,5,81,2,null,"Y00R10Y30B31G12Y03G13Y33G04G24"],[399,5,81,2,null,"R10Y30Y01B31G02B03B13Y23B33Y24"],[400,5,82,2,null,"B00B10R20B02Y12Y22G13B33Y04Y14"],[401,5,82,2,null,"R10Y30Y31Y02G12B32Y03G13G04G24"],[402,5,82,2,null,"Y00Y10B20R01G22Y03Y13G23G04G24"],[403,5,82,2,null,"R10B30G02Y22Y32Y03Y13G23G04G24"],[404,5,82,2,null,"R00Y20B31Y02G12B03B13Y23B33Y24"],[405,5,82,2,null,"B00Y10R20B11B02Y22B32G13Y14Y24"],[406,5,82,2,null,"R10B30Y01Y02B12B32Y03B23G04Y34"],[407,5,83,2,null,"Y00R10B01Y31Y12G22B03Y13B23B33"],[408,5,83,2,null,"R00B20Y31G02Y22Y03Y13G23G04G24"],[409,5,83,2,null,"Y00Y10G20R11Y02B32G03Y23G04G24"],[410,5,83,2,null,"Y00B10R20Y01G12G03Y23Y33G04G24"],[411,5,83,2,null,"Y00R10B31Y02B12B22Y03B33G04Y24"],[412,5,83,2,null,"B00R10B31G02B03Y13B23Y33Y14Y34"],[413,5,83,2,null,"B00B10R20G02B22B32Y13Y04Y24Y34"],[414,5,84,2,null,"Y00Y10Y30R01Y21G22B03B13B23B33"],[415,5,84,2,null,"R00B20Y30Y31G02G22Y13G23Y04G14"],[416,5,84,2,null,"B00B10R20B02B12Y32Y23Y33Y04G14"],[417,5,84,2,null,"Y00R10Y01Y31B02G12Y32G13G04G24"],[418,5,84,2,null,"B00R20Y11Y02G12Y32G03Y33G04G24"],[419,5,84,2,null,"Y00R20B01Y11G22G03G23Y04Y14G24"],[420,5,84,2,null,"R00Y20Y21B31G12G03G23G04Y24Y34"],[421,5,85,2,null,"B00Y10R20B02B12G22B23Y33Y04Y14"],[422,5,85,2,null,"Y00B10R20Y02G12Y32G03Y33G04G24"],[423,5,85,2,null,"Y00R20Y01B11G22G03G23Y04Y14G24"],[424,5,85,2,null,"B00R10B30G02Y22B32Y03Y13B23Y34"],[425,5,85,2,null,"B00R10B30G02Y22B03B13Y33Y24Y34"],[426,5,85,2,null,"R00Y20B30G12Y32G03G23G04Y24Y34"],[427,5,85,2,null,"B00R10B30G02B22B03Y13Y14Y24Y34"],[428,5,86,2,null,"Y00R20Y01Y11Y02G12B32G03G04G24"],[429,5,86,2,null,"Y00Y10R20G01G02Y22B32Y13G04G24"],[430,5,86,2,null,"R00Y20Y30G21B02Y12Y32G23G04G24"],[431,5,86,2,null,"R00Y20Y21B31G12G03G23Y04Y14G24"],[432,5,86,2,null,"R00B20B30Y02B22B32Y03Y13G04Y24"],[433,5,86,2,null,"B00R10B30B02G12Y32B33Y04Y14Y24"],[434,5,86,2,"經典名局：水泄不通","R00B20Y30Y31G02G22G03G23Y04Y34"],[435,5,86,2,null,"B00R10B30G02Y32B03B13Y33Y24Y34"],[436,5,87,2,null,"Y00B10R20Y01Y12G22B03B13Y23B33"],[437,5,87,2,null,"B00R10Y30Y31G12G03G23Y04Y14G24"],[438,5,87,2,null,"R20Y01B11Y02G22G03G23Y04Y14G24"],[439,5,87,2,null,"R00B20B02B12G22B23Y33Y04Y14Y34"],[440,5,87,2,null,"Y00B10R20Y01G22G03G23G04Y24Y34"],[441,5,87,2,null,"Y00R20B01Y11G22G03G23G04Y24Y34"],[442,5,87,2,null,"Y00R10B30G02B22B32B03Y14Y24Y34"],[443,5,88,2,null,"R00Y20B30Y02Y12G22G13Y33G04G24"],[444,5,88,2,null,"R00B30B21Y02Y12B32Y03B23G04Y34"],[445,5,88,2,null,"B00R10B30G12B32B03Y13Y23Y14Y34"],[446,5,88,2,null,"R00Y20B30B02B12G22B23Y33Y14Y34"],[447,5,88,2,null,"B00R10B30Y12B22B32G03Y04Y14Y34"],[448,5,88,2,null,"B00B30R11Y02B32G03B23Y04Y14Y34"],[449,5,88,2,null,"R10Y30B01Y31G12G03G23G04Y24Y34"],[450,5,89,2,null,"R00Y20Y30G21Y12G22B03G23Y14G24"],[451,5,89,2,null,"Y00Y10B20R01G22G03G23Y04Y14G24"],[452,5,89,2,null,"Y00Y10R20Y01B11G22B03B13B33Y24"],[453,5,89,2,null,"Y00Y10R20G01G02Y22B32G13G04Y24"],[454,5,89,2,null,"B00R10B30Y02B22B32G03Y04Y14Y24"],[455,5,89,2,null,"R10B30B01G12B32B03Y13Y23Y14Y34"],[456,5,89,2,null,"B10R20Y01Y02G22G03G23G04Y24Y34"],[457,5,90,2,null,"R00Y20B30Y02Y12G22G03Y23G04G24"],[458,5,90,2,null,"R00B30Y02Y12G22G03G23Y04Y14G24"],[459,5,90,2,null,"B00R10B31G02B03Y13Y23B33Y14Y24"],[460,5,90,2,null,"B00R10B30Y12B22G03B33Y04Y14Y24"],[461,5,90,2,"經典名局：橫刀立馬","B00R10B30B02G12B32Y13Y23Y04Y34"],[462,5,90,2,null,"B00R10Y30B31G02B03B23Y33Y14Y34"],[463,5,90,2,null,"B00R10B30B02G12B32Y13Y04Y14Y34"],[464,5,90,2,null,"Y10R20B11Y02G22G03G23G04Y24Y34"],[465,5,91,2,null,"Y00Y10R20G01G02Y32G13B33G04Y24"],[466,5,91,2,null,"B00R10B31Y02B22G03B33Y04Y14Y24"],[467,5,91,2,null,"R10Y30B01B31G12B03Y13B23Y33Y34"],[468,5,91,2,null,"Y00Y10R20G01G02B32G13G04Y24Y34"],[469,5,91,2,null,"B10R20G02Y22Y32G03G23G04Y24Y34"],[470,5,91,2,null,"R10B30B01Y12B22B32G03Y14Y24Y34"],[471,5,91,2,null,"R10B30B01B12Y22B03G23Y14Y24Y34"],[472,5,92,2,null,"R00Y20Y30G21Y12G22Y03B13G23G24"],[473,5,92,2,null,"R00Y20Y21Y02B12G22Y03G23G04G24"],[474,5,92,2,null,"R00Y20Y30G21Y02G12B03G13Y14G24"],[475,5,92,2,null,"Y00Y10R20G01G02B22Y32G03G04Y24"],[476,5,92,2,null,"R10B01B31G12B03Y13Y23B33Y14Y24"],[477,5,92,2,null,"B00R10Y30B31G02B22B03Y13Y33Y34"],[478,5,92,2,null,"B00B30R11B02B32G13Y04Y14Y24Y34"],[479,5,93,2,null,"Y00R10B30B01B12G22Y03Y23B33Y14"],[480,5,93,2,null,"Y00Y20R01G21G22B03Y13G23Y14G24"],[481,5,93,2,null,"R00Y20Y31G02G22B03Y13G23Y14G24"],[482,5,93,2,null,"Y10Y20G01R21G02G03Y23B33G04Y24"],[483,5,93,2,null,"Y00R10B30B01B12G22B33Y04Y14Y24"],[484,5,93,2,null,"Y00Y10R20G01G02Y32G03B23G04Y34"],[485,5,93,2,null,"B00R10Y30B31G02B22B13Y33Y24Y34"],[486,5,94,2,null,"Y00Y10R20G01G02G22G03Y23B33Y04"],[487,5,94,2,null,"Y00R10B30Y01G02Y32Y03G13G04G24"],[488,5,94,2,null,"R00Y20Y30G21G12Y32B03G13Y14G24"],[489,5,94,2,null,"Y00R10B30B01G22Y03B13Y23B33Y24"],[490,5,94,2,null,"Y00Y10R20G01G12B32Y03G13G04Y24"],[491,5,94,2,null,"B00R10Y30B31G02B22B03Y13Y14Y34"],[492,5,94,2,null,"B00R10Y30B31G02B22B03Y13Y24Y34"],[493,5,95,2,null,"R00Y20Y30G21G02G22B03Y13Y33G14"],[494,5,95,2,null,"R00Y20Y30G21B02G12Y32G13Y04G14"],[495,5,95,2,null,"B00R10Y30Y31Y12G22G03Y23G04G24"],[496,5,95,2,null,"Y20Y30R01G21G22Y03B13G23Y04G24"],[497,5,95,2,null,"Y00Y10R20G01Y12G22G03B33G04Y24"],[498,5,95,2,null,"Y00R10B30B01B12G22Y23B33Y14Y24"],[499,5,95,2,null,"Y00Y10R20G01G12B32Y03G13G04Y34"],[500,5,105,2,null,"G00Y20Y30G01R21Y12G03Y23B33G04"],[501,6,105,2,null,"Y00Y10G20R01G21Y32B03Y13G23G14"],[502,6,105,2,null,"Y00R20Y01Y11G02Y22B32G03G04G24"],[503,6,105,2,null,"R00B20Y31Y02Y12G22Y03G13G04G24"],[504,6,105,2,null,"R00Y20Y21Y31B02G22Y13G23G04G24"],[505,6,105,2,null,"Y00Y10R20Y01G02B32G03Y23G04G24"],[506,6,105,2,null,"Y00Y10R20Y11G02B32G03Y23G04G24"],[507,6,105,2,null,"B10R20Y01G02Y22Y32G03Y23G04G24"],[508,6,105,2,null,"Y00B10R20G02Y22Y32G13Y33G04G24"],[509,6,106,2,null,"Y00Y10R20G01Y02G12Y32G03B23G04"],[510,6,106,2,null,"Y00Y10G20R01G21Y22B03Y13G23G14"],[511,6,106,2,null,"Y00Y10R20Y01G02Y22B32G03G04G24"],[512,6,106,2,null,"Y00Y10R20Y11G02Y22B32G03G04G24"],[513,6,106,2,null,"R00Y30Y21Y31B02Y12G22G13G04G24"],[514,6,106,2,null,"R00Y20Y21Y31B02Y12G22G23G04G24"],[515,6,107,2,null,"Y00Y10R20G01Y02G12G03B23Y33G04"],[516,6,107,2,null,"Y00Y10R20Y01G02Y22B32G13G04G24"],[517,6,107,2,null,"Y00Y10R20Y11G02Y22B32G13G04G24"],[518,6,107,2,null,"Y10R20Y01Y11G02Y22B32G13G04G24"],[519,6,107,2,null,"Y00Y10R20G01Y02G12G03B23G04Y34"],[520,6,108,2,null,"R00Y20Y30G21G02Y32Y03B13G23G24"],[521,6,108,2,null,"R00Y20Y30G21G02Y32B13G23Y04G24"],[522,6,109,2,null,"R00Y20Y30G21G02Y22Y03B13G23G24"],[523,6,109,2,null,"Y00Y10R20G01Y12G22G03B23G04Y34"],[524,6,111,2,"經典名局：層層設防","B00R10B30Y02G12Y32Y03G13Y33G14"]]};
+
+/* === audio.js === */
+/**
+ * Procedural Web Audio synthesizer for PIECE PUZZL.
+ * Generates magnetic plastic slide snaps, hardware button clicks,
+ * official timer milestone beeps (1..6 beeps), teaching chimes, and victory fanfare.
+ */
+class SoundSynth {
+  constructor() {
+    this.ctx = null;
+    this.muted = false;
+  }
+
+  _ensureCtx() {
+    if (this.muted) return null;
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return null;
+      this.ctx = new AudioCtx();
+    }
+    if (this.ctx.state === "suspended") {
+      this.ctx.resume().catch(() => {});
+    }
+    return this.ctx;
+  }
+
+  setMuted(muted) {
+    this.muted = Boolean(muted);
+  }
+
+  unlock() {
+    this._ensureCtx();
+  }
+
+  vibrate(pattern) {
+    if (this.muted) return;
+    try {
+      if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+        navigator.vibrate(pattern);
+      }
+    } catch (_) {}
+  }
+
+  _tone(freq, duration, type = "sine", volume = 0.12, delay = 0, freqEnd = null) {
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+
+    const now = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (freqEnd !== null) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), now + duration);
+    }
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(volume, now + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.01);
+  }
+
+  /** Crisp magnetic snap / sliding click */
+  playSlide() {
+    this.vibrate(10);
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+
+    // Woody plastic thump + crisp magnetic snap overtone
+    this._tone(210, 0.06, "triangle", 0.16, 0, 110);
+    this._tone(1150, 0.028, "square", 0.045, 0.005, 620);
+  }
+
+  /** Subtle bump when piece hits boundary */
+  playBlocked() {
+    this.vibrate(6);
+    this._tone(125, 0.055, "sine", 0.09, 0, 85);
+  }
+
+  /** Tactile hardware console button beep */
+  playButton(isLong = false) {
+    this.vibrate(isLong ? 22 : 8);
+    if (isLong) {
+      this._tone(660, 0.07, "square", 0.06, 0);
+      this._tone(880, 0.11, "square", 0.06, 0.08);
+    } else {
+      this._tone(780, 0.045, "square", 0.05, 0);
+    }
+  }
+
+  /** Official manual timer milestone beeps (count = 1..6) */
+  playMilestoneBeeps(count) {
+    for (let i = 0; i < count; i++) {
+      this._tone(1046.5, 0.085, "square", 0.075, i * 0.15);
+    }
+  }
+
+  /** Gentle chime for Teaching Mode step */
+  playTeachingStep() {
+    this._tone(587.33, 0.065, "triangle", 0.1, 0);
+    this._tone(880, 0.09, "triangle", 0.09, 0.055);
+  }
+
+  /** Power on / Standby sound */
+  playPower(on) {
+    if (on) {
+      this._tone(440, 0.08, "triangle", 0.1, 0);
+      this._tone(659.25, 0.09, "triangle", 0.1, 0.07);
+      this._tone(880, 0.14, "triangle", 0.1, 0.14);
+    } else {
+      this._tone(659.25, 0.09, "triangle", 0.09, 0);
+      this._tone(392, 0.16, "triangle", 0.09, 0.08);
+    }
+  }
+
+  /** Level clearance fanfare */
+  playVictory(grade = "A") {
+    this.vibrate([25, 40, 25, 40, 60]);
+    const notes = grade === "A"
+      ? [523.25, 659.25, 783.99, 1046.5, 1318.5]
+      : [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((freq, idx) => {
+      const dur = idx === notes.length - 1 ? 0.36 : 0.11;
+      this._tone(freq, dur, "triangle", 0.14, idx * 0.095);
+      this._tone(freq * 0.5, dur, "sine", 0.07, idx * 0.095);
+    });
+  }
+}
+
+window.SoundSynth = SoundSynth;
+
+
+/* === led.js === */
+/**
+ * 4x5 LED Matrix controller matching the physical PIECE PUZZL screen.
+ * Color mapping:
+ *   R = Red   (2x2 Big Grid)
+ *   B = Blue  (1x2 Vertical Long Lattice)
+ *   G = Green (2x1 Horizontal Long Lattice)
+ *   Y = Yellow (1x1 Small Grid)
+ *   . = Off
+ */
+class LedMatrix {
+  constructor(gridEl, flashEl) {
+    this.gridEl = gridEl;
+    this.flashEl = flashEl;
+    this.pixels = [];
+    this._flashTimer = null;
+    this._build();
+  }
+
+  _build() {
+    this.gridEl.innerHTML = "";
+    this.pixels = [];
+    for (let y = 0; y < 5; y++) {
+      const row = [];
+      for (let x = 0; x < 4; x++) {
+        const px = document.createElement("div");
+        px.className = "led-pixel";
+        this.gridEl.appendChild(px);
+        row.push(px);
+      }
+      this.pixels.push(row);
+    }
+  }
+
+  renderFromPieces(pieces, highlightPieceId = null, targetCells = []) {
+    const matrix = Array.from({ length: 5 }, () => Array(4).fill("."));
+    const pulseSet = new Set();
+    const targetSet = new Set(targetCells.map(([x, y]) => `${x},${y}`));
+
+    const colorByKind = {
+      big: "R",
+      long_v: "B",
+      long_h: "G",
+      small: "Y",
+    };
+
+    for (const p of pieces) {
+      const color = colorByKind[p.kind] || ".";
+      for (let dy = 0; dy < p.h; dy++) {
+        for (let dx = 0; dx < p.w; dx++) {
+          const cx = p.x + dx;
+          const cy = p.y + dy;
+          if (cx >= 0 && cx < 4 && cy >= 0 && cy < 5) {
+            matrix[cy][cx] = color;
+            if (p.id === highlightPieceId) {
+              pulseSet.add(`${cx},${cy}`);
+            }
+          }
+        }
+      }
+    }
+
+    for (let y = 0; y < 5; y++) {
+      for (let x = 0; x < 4; x++) {
+        const el = this.pixels[y][x];
+        const code = matrix[y][x];
+        const key = `${x},${y}`;
+        let cls = "led-pixel";
+        if (code !== ".") {
+          cls += ` led-${code}`;
+        } else if (targetSet.has(key)) {
+          cls += " led-target";
+        }
+        if (pulseSet.has(key)) {
+          cls += " led-pulse";
+        }
+        el.className = cls;
+      }
+    }
+  }
+
+  clear() {
+    for (let y = 0; y < 5; y++) {
+      for (let x = 0; x < 4; x++) {
+        this.pixels[y][x].className = "led-pixel";
+      }
+    }
+  }
+
+  flashText(text, durationMs = 700) {
+    if (!this.flashEl) return;
+    if (this._flashTimer) {
+      clearTimeout(this._flashTimer);
+    }
+    this.flashEl.textContent = text;
+    this.flashEl.classList.add("visible");
+    this._flashTimer = setTimeout(() => {
+      this.flashEl.classList.remove("visible");
+      this._flashTimer = null;
+    }, durationMs);
+  }
+}
+
+window.LedMatrix = LedMatrix;
+
+
+/* === solver.js === */
+/**
+ * Pure JavaScript exact BFS shortest-path solver for PIECE PUZZL (4x5 Klotski).
+ *
+ * Uses Base-5 canonical integer state keys:
+ *   5^20 = 95,367,431,640,625 < Number.MAX_SAFE_INTEGER (9,007,199,254,740,991)
+ * Zero heap object allocation per visited state -> solves even 111-step Expert
+ * puzzles in ~10-25ms directly in the browser with zero Python dependency.
+ *
+ * 100% mathematically equivalent to core/solver.py (straight-line multi-cell moves).
+ */
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) {
+    module.exports = factory();
+  } else {
+    root.PiecePuzzlSolver = factory();
+  }
+})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+  "use strict";
+
+  const BOARD_W = 4;
+  const BOARD_H = 5;
+  const GOAL_X = 1;
+  const GOAL_Y = 3;
+  const GOAL_IDX = GOAL_Y * BOARD_W + GOAL_X; // 13
+
+  const CODE_BY_KIND = {
+    big: 1,
+    long_v: 2,
+    long_h: 3,
+    small: 4,
+  };
+
+  const DIMS_BY_CODE = [
+    [0, 0],
+    [2, 2],
+    [1, 2],
+    [2, 1],
+    [1, 1],
+  ];
+
+  const LED_BY_KIND = {
+    big: "R",
+    long_v: "B",
+    long_h: "G",
+    small: "Y",
+  };
+
+  const POW5 = new Array(20);
+  POW5[0] = 1;
+  for (let i = 1; i < 20; i++) {
+    POW5[i] = POW5[i - 1] * 5;
+  }
+
+  function canonicalKey(pieces) {
+    let key = 0;
+    for (let i = 0; i < pieces.length; i++) {
+      const p = pieces[i];
+      const code = CODE_BY_KIND[p.kind];
+      const idx = p.y * BOARD_W + p.x;
+      key += code * POW5[idx];
+    }
+    return key;
+  }
+
+  function buildLedMatrix(pieces) {
+    const matrix = [
+      [".", ".", ".", "."],
+      [".", ".", ".", "."],
+      [".", ".", ".", "."],
+      [".", ".", ".", "."],
+      [".", ".", ".", "."],
+    ];
+    for (let i = 0; i < pieces.length; i++) {
+      const p = pieces[i];
+      const color = LED_BY_KIND[p.kind] || ".";
+      const w = p.w != null ? p.w : DIMS_BY_CODE[CODE_BY_KIND[p.kind]][0];
+      const h = p.h != null ? p.h : DIMS_BY_CODE[CODE_BY_KIND[p.kind]][1];
+      for (let dy = 0; dy < h; dy++) {
+        for (let dx = 0; dx < w; dx++) {
+          matrix[p.y + dy][p.x + dx] = color;
+        }
+      }
+    }
+    return matrix;
+  }
+
+  function pieceMask(code, idx) {
+    if (code === 1) {
+      return (1 << idx) | (1 << (idx + 1)) | (1 << (idx + 4)) | (1 << (idx + 5));
+    }
+    if (code === 2) {
+      return (1 << idx) | (1 << (idx + 4));
+    }
+    if (code === 3) {
+      return (1 << idx) | (1 << (idx + 1));
+    }
+    return 1 << idx;
+  }
+
+  /**
+   * Solve board state with exact shortest straight-line sliding moves.
+   * Returns { solvable, total_steps, steps } matching core/solver.py solve_with_states().
+   */
+  function solveWithStates(piecesInput, multiCell = true, maxStates = 200000) {
+    const startPieces = piecesInput.map((p) => {
+      const code = CODE_BY_KIND[p.kind];
+      const [w, h] = DIMS_BY_CODE[code];
+      return {
+        id: String(p.id),
+        kind: p.kind,
+        x: p.x | 0,
+        y: p.y | 0,
+        w,
+        h,
+        led: LED_BY_KIND[p.kind],
+      };
+    });
+
+    for (let i = 0; i < startPieces.length; i++) {
+      if (startPieces[i].kind === "big") {
+        if (startPieces[i].x === GOAL_X && startPieces[i].y === GOAL_Y) {
+          return { solvable: true, total_steps: 0, steps: [] };
+        }
+        break;
+      }
+    }
+
+    const startKey = canonicalKey(startPieces);
+    const visited = new Map();
+    visited.set(startKey, 0);
+
+    const queueKeys = [startKey];
+    const parentId = [-1];
+    const movePack = [0]; // (fromIdx << 5) | toIdx
+
+    let head = 0;
+    let goalStateId = -1;
+
+    // Reusable scratch arrays for decoding anchors (at most 18 pieces)
+    const aIdxArr = new Int32Array(20);
+    const aCodeArr = new Int32Array(20);
+    const aXArr = new Int32Array(20);
+    const aYArr = new Int32Array(20);
+
+    while (head < queueKeys.length && goalStateId === -1) {
+      const curStateId = head++;
+      const curKey = queueKeys[curStateId];
+
+      // Decode Base-5 key into occupancy bitmask + anchor arrays
+      let occ = 0;
+      let aCount = 0;
+      let tmp = curKey;
+      let idx = 0;
+      while (tmp > 0) {
+        const code = tmp % 5;
+        tmp = (tmp - code) / 5;
+        if (code !== 0) {
+          occ |= pieceMask(code, idx);
+          aIdxArr[aCount] = idx;
+          aCodeArr[aCount] = code;
+          aXArr[aCount] = idx & 3;
+          aYArr[aCount] = idx >> 2;
+          aCount++;
+        }
+        idx++;
+      }
+
+      for (let i = 0; i < aCount; i++) {
+        const aIdx = aIdxArr[i];
+        const code = aCodeArr[i];
+        const x = aXArr[i];
+        const y = aYArr[i];
+        const w = DIMS_BY_CODE[code][0];
+        const h = DIMS_BY_CODE[code][1];
+
+        const occWithout = occ ^ pieceMask(code, aIdx);
+        const baseKey = curKey - code * POW5[aIdx];
+
+        // Right
+        for (let dist = 1; x + w + dist - 1 < 4; dist++) {
+          const nIdx = aIdx + dist;
+          if (occWithout & pieceMask(code, nIdx)) break;
+          const nextKey = baseKey + code * POW5[nIdx];
+          if (!visited.has(nextKey)) {
+            const nid = queueKeys.length;
+            visited.set(nextKey, nid);
+            queueKeys.push(nextKey);
+            parentId.push(curStateId);
+            movePack.push((aIdx << 5) | nIdx);
+            if (code === 1 && nIdx === GOAL_IDX) {
+              goalStateId = nid;
+              break;
+            }
+          }
+          if (!multiCell) break;
+        }
+        if (goalStateId !== -1) break;
+
+        // Left
+        for (let dist = 1; x - dist >= 0; dist++) {
+          const nIdx = aIdx - dist;
+          if (occWithout & pieceMask(code, nIdx)) break;
+          const nextKey = baseKey + code * POW5[nIdx];
+          if (!visited.has(nextKey)) {
+            const nid = queueKeys.length;
+            visited.set(nextKey, nid);
+            queueKeys.push(nextKey);
+            parentId.push(curStateId);
+            movePack.push((aIdx << 5) | nIdx);
+            if (code === 1 && nIdx === GOAL_IDX) {
+              goalStateId = nid;
+              break;
+            }
+          }
+          if (!multiCell) break;
+        }
+        if (goalStateId !== -1) break;
+
+        // Down
+        for (let dist = 1; y + h + dist - 1 < 5; dist++) {
+          const nIdx = aIdx + (dist << 2);
+          if (occWithout & pieceMask(code, nIdx)) break;
+          const nextKey = baseKey + code * POW5[nIdx];
+          if (!visited.has(nextKey)) {
+            const nid = queueKeys.length;
+            visited.set(nextKey, nid);
+            queueKeys.push(nextKey);
+            parentId.push(curStateId);
+            movePack.push((aIdx << 5) | nIdx);
+            if (code === 1 && nIdx === GOAL_IDX) {
+              goalStateId = nid;
+              break;
+            }
+          }
+          if (!multiCell) break;
+        }
+        if (goalStateId !== -1) break;
+
+        // Up
+        for (let dist = 1; y - dist >= 0; dist++) {
+          const nIdx = aIdx - (dist << 2);
+          if (occWithout & pieceMask(code, nIdx)) break;
+          const nextKey = baseKey + code * POW5[nIdx];
+          if (!visited.has(nextKey)) {
+            const nid = queueKeys.length;
+            visited.set(nextKey, nid);
+            queueKeys.push(nextKey);
+            parentId.push(curStateId);
+            movePack.push((aIdx << 5) | nIdx);
+            if (code === 1 && nIdx === GOAL_IDX) {
+              goalStateId = nid;
+              break;
+            }
+          }
+          if (!multiCell) break;
+        }
+        if (goalStateId !== -1) break;
+      }
+
+      if (queueKeys.length >= maxStates) break;
+    }
+
+    if (goalStateId === -1) {
+      return { solvable: false, total_steps: 0, steps: [] };
+    }
+
+    // Backtrack raw (fromIdx, toIdx) transitions
+    const rawMoves = [];
+    let cur = goalStateId;
+    while (parentId[cur] !== -1) {
+      const packed = movePack[cur];
+      rawMoves.push([packed >> 5, packed & 31]);
+      cur = parentId[cur];
+    }
+    rawMoves.reverse();
+
+    // Replay on concrete pieces to build Teaching Mode steps payload
+    let curPieces = startPieces.map((p) => ({ ...p }));
+    const steps = [];
+
+    for (let i = 0; i < rawMoves.length; i++) {
+      const [fIdx, tIdx] = rawMoves[i];
+      const fx = fIdx & 3;
+      const fy = fIdx >> 2;
+      const tx = tIdx & 3;
+      const ty = tIdx >> 2;
+      const dx = tx - fx;
+      const dy = ty - fy;
+
+      const moving = curPieces.find((p) => p.x === fx && p.y === fy);
+      if (!moving) {
+        throw new Error(`Solver replay mismatch at (${fx}, ${fy})`);
+      }
+
+      const direction =
+        dx > 0 ? "right" : dx < 0 ? "left" : dy > 0 ? "down" : "up";
+      const distance = Math.abs(dx) + Math.abs(dy);
+
+      curPieces = curPieces.map((p) =>
+        p.id === moving.id ? { ...p, x: tx, y: ty } : { ...p }
+      );
+
+      steps.push({
+        step: i + 1,
+        move: {
+          piece_id: moving.id,
+          dx,
+          dy,
+          direction,
+          distance,
+        },
+        from: { x: fx, y: fy },
+        to: { x: tx, y: ty },
+        pieces: curPieces.map((p) => ({ ...p })),
+        led_matrix: buildLedMatrix(curPieces),
+      });
+    }
+
+    return {
+      solvable: true,
+      total_steps: steps.length,
+      steps,
+    };
+  }
+
+  return {
+    canonicalKey,
+    buildLedMatrix,
+    solveWithStates,
+  };
+});
+
+
+/* === game.js === */
+/**
+ * PIECE PUZZL — Interactive Handheld Game Controller
+ * Supports BOTH:
+ *  - Standalone single-file HTML5 mode (window.STANDALONE_DATA + localStorage + JS BFS)
+ *  - Flask server mode (/api/* endpoints)
+ *
+ * Features:
+ * - Smooth drag-and-drop & click-to-slide on 4x5 magnetic grid
+ * - Hardware button short-press / long-press / simultaneous mute
+ * - 0..999s timer, 6 milestone beep alerts, official A..F rating
+ * - Real-time BFS Teaching Mode (prev / next / +10 / auto-play)
+ * - 524-level browser with 7 official tiers & Export/Import save JSON
+ */
+(() => {
+  const BOARD_W = 4;
+  const BOARD_H = 5;
+  const GOAL_X = 1;
+  const GOAL_Y = 3;
+  const MAX_SECONDS = 999;
+  const STORAGE_KEY = "piece_puzzl_progress_v1";
+
+  const MILESTONES = [
+    { seconds: 20, beeps: 1 },
+    { seconds: 60, beeps: 2 },
+    { seconds: 300, beeps: 3 },
+    { seconds: 500, beeps: 4 },
+    { seconds: 700, beeps: 5 },
+    { seconds: 800, beeps: 6 },
+  ];
+
+  const RATING_TIERS = [
+    { grade: "A", max: 20, en: "Expert", zh: "專家級" },
+    { grade: "B", max: 60, en: "Master", zh: "大師級" },
+    { grade: "C", max: 300, en: "Elite", zh: "菁英級" },
+    { grade: "D", max: 500, en: "Advanced", zh: "進階級" },
+    { grade: "E", max: 700, en: "Intermediate", zh: "中級" },
+    { grade: "F", max: 800, en: "Elementary", zh: "初級" },
+    { grade: "ENTRY", max: 999, en: "Entry", zh: "入門級（逾時）" },
+  ];
+
+  const GRADE_ORDER = { A: 0, B: 1, C: 2, D: 3, E: 4, F: 5, ENTRY: 6 };
+  const DIR_ARROW = { up: "↑", down: "↓", left: "←", right: "→" };
+  const DIR_ZH = { up: "向上", down: "向下", left: "向左", right: "向右" };
+  const KIND_ZH = {
+    big: "紅色 2×2 大方塊",
+    long_v: "藍色直向長條",
+    long_h: "藍色橫向長條",
+    small: "黃色小方塊",
+  };
+
+  const KIND_META_BY_CHAR = {
+    R: { kind: "big", w: 2, h: 2, led: "R", prefix: "big" },
+    B: { kind: "long_v", w: 1, h: 2, led: "B", prefix: "v" },
+    G: { kind: "long_h", w: 2, h: 1, led: "G", prefix: "h" },
+    Y: { kind: "small", w: 1, h: 1, led: "Y", prefix: "s" },
+  };
+
+  function getRatingForSeconds(sec) {
+    const s = Math.max(0, Math.min(sec, MAX_SECONDS));
+    for (let i = 0; i < RATING_TIERS.length - 1; i++) {
+      if (s < RATING_TIERS[i].max) {
+        return { ...RATING_TIERS[i], seconds: Number(s.toFixed(2)), eliminated: false };
+      }
+    }
+    return {
+      ...RATING_TIERS[RATING_TIERS.length - 1],
+      seconds: Number(s.toFixed(2)),
+      eliminated: true,
+    };
+  }
+
+  function isBetterGrade(candidate, existing) {
+    if (!existing) return true;
+    return (GRADE_ORDER[candidate] ?? 99) < (GRADE_ORDER[existing] ?? 99);
+  }
+
+  function decodeCompactPieces(encoded) {
+    const pieces = [];
+    const counters = { big: 0, long_v: 0, long_h: 0, small: 0 };
+    for (let i = 0; i < encoded.length; i += 3) {
+      const ch = encoded[i];
+      const meta = KIND_META_BY_CHAR[ch];
+      if (!meta) continue;
+      const x = Number(encoded[i + 1]);
+      const y = Number(encoded[i + 2]);
+      counters[meta.kind] += 1;
+      const id = meta.kind === "big" ? "big" : `${meta.prefix}${counters[meta.kind]}`;
+      pieces.push({
+        id,
+        kind: meta.kind,
+        x,
+        y,
+        w: meta.w,
+        h: meta.h,
+        led: meta.led,
+      });
+    }
+    return pieces;
+  }
+
+  /**
+   * LocalStorage-backed engine for zero-dependency standalone HTML5 mode.
+   */
+  class LocalBackend {
+    constructor(data) {
+      this.tiers = data.tiers;
+      this.rawLevels = data.levels; // [id, tierIdx, minSteps, emptyCells, customTitleOrNull, compactPieces]
+      this.totalLevels = this.rawLevels.length;
+      this.levelsById = new Map();
+      this.levelsIndex = [];
+
+      for (const row of this.rawLevels) {
+        const [id, tierIdx, minSteps, emptyCells, customTitle, compactPieces] = row;
+        const tier = this.tiers[tierIdx] || this.tiers[this.tiers.length - 1];
+        const meta = {
+          id,
+          tier: tier.id,
+          tier_en: tier.en,
+          tier_zh: tier.zh,
+          title: customTitle || `關卡 #${id}`,
+          min_steps: minSteps,
+          empty_cells: emptyCells,
+          compact: compactPieces,
+        };
+        this.levelsById.set(id, meta);
+        this.levelsIndex.push({
+          id: meta.id,
+          tier: meta.tier,
+          tier_en: meta.tier_en,
+          tier_zh: meta.tier_zh,
+          title: meta.title,
+          min_steps: meta.min_steps,
+          empty_cells: meta.empty_cells,
+        });
+      }
+
+      this.storageAvailable = this._probeStorage();
+      this.store = this._loadStorage();
+    }
+
+    _probeStorage() {
+      try {
+        const probeKey = "__piece_puzzl_probe__";
+        window.localStorage.setItem(probeKey, "1");
+        window.localStorage.removeItem(probeKey);
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    _defaultStore() {
+      return { last_level: 1, muted: false, records: {} };
+    }
+
+    _loadStorage() {
+      try {
+        const raw = window.localStorage.getItem(STORAGE_KEY);
+        if (!raw) return this._defaultStore();
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== "object") return this._defaultStore();
+        return {
+          last_level: Number(parsed.last_level) || 1,
+          muted: Boolean(parsed.muted),
+          records: parsed.records && typeof parsed.records === "object" ? parsed.records : {},
+        };
+      } catch (_) {
+        return this._defaultStore();
+      }
+    }
+
+    _saveStorage() {
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(this.store));
+      } catch (_) {
+        // Ignore quota / restricted file:// storage; user can still export JSON
+      }
+    }
+
+    summary() {
+      const records = this.store.records || {};
+      const clearedCount = Object.keys(records).filter((k) => /^\d+$/.test(k)).length;
+      const gradeCounts = {};
+      for (const rec of Object.values(records)) {
+        const g = rec.best_rating || "ENTRY";
+        gradeCounts[g] = (gradeCounts[g] || 0) + 1;
+      }
+      return {
+        last_level: this.store.last_level,
+        muted: this.store.muted,
+        cleared_count: clearedCount,
+        total_levels: this.totalLevels,
+        grade_counts: gradeCounts,
+        records,
+      };
+    }
+
+    async getConfig() {
+      return {
+        total_levels: this.totalLevels,
+        tiers: this.tiers,
+        progress: this.summary(),
+      };
+    }
+
+    async getLevels() {
+      return {
+        total_levels: this.totalLevels,
+        tiers: this.tiers,
+        levels: this.levelsIndex,
+      };
+    }
+
+    async getLevelDetail(levelId, remember) {
+      const lv = this.levelsById.get(levelId);
+      if (!lv) return null;
+      if (remember) {
+        this.store.last_level = levelId;
+        this._saveStorage();
+      }
+      const pieces = decodeCompactPieces(lv.compact);
+      return {
+        id: lv.id,
+        tier: lv.tier,
+        tier_en: lv.tier_en,
+        tier_zh: lv.tier_zh,
+        title: lv.title,
+        min_steps: lv.min_steps,
+        empty_cells: lv.empty_cells,
+        board: {
+          width: BOARD_W,
+          height: BOARD_H,
+          goal: { x: GOAL_X, y: GOAL_Y },
+          solved: false,
+          pieces,
+          led_matrix: window.PiecePuzzlSolver.buildLedMatrix(pieces),
+        },
+        record: this.store.records[String(levelId)] || null,
+      };
+    }
+
+    async solve(pieces) {
+      return window.PiecePuzzlSolver.solveWithStates(pieces, true);
+    }
+
+    async complete({ level_id, elapsed_seconds, steps, used_teaching }) {
+      const rating = getRatingForSeconds(elapsed_seconds);
+      const key = String(level_id);
+      const prev = this.store.records[key];
+      const isNewBestTime = !prev || rating.seconds < prev.best_time;
+      const isNewBestSteps = !prev || steps < prev.best_steps;
+
+      let updated;
+      if (!prev) {
+        updated = {
+          best_time: rating.seconds,
+          best_steps: Number(steps),
+          best_rating: rating.grade,
+          cleared_count: 1,
+          used_teaching_only: Boolean(used_teaching),
+        };
+      } else {
+        updated = {
+          best_time: Math.min(prev.best_time, rating.seconds),
+          best_steps: Math.min(prev.best_steps, Number(steps)),
+          best_rating: isBetterGrade(rating.grade, prev.best_rating)
+            ? rating.grade
+            : prev.best_rating || rating.grade,
+          cleared_count: (Number(prev.cleared_count) || 0) + 1,
+          used_teaching_only: Boolean(prev.used_teaching_only && used_teaching),
+        };
+      }
+
+      this.store.records[key] = updated;
+      this.store.last_level = level_id;
+      this._saveStorage();
+
+      return {
+        rating,
+        record: updated,
+        is_new_best_time: isNewBestTime,
+        is_new_best_steps: isNewBestSteps,
+        progress: this.summary(),
+      };
+    }
+
+    async saveSettings(payload) {
+      if (typeof payload.muted === "boolean") {
+        this.store.muted = payload.muted;
+      }
+      if (typeof payload.last_level === "number" && this.levelsById.has(payload.last_level)) {
+        this.store.last_level = payload.last_level;
+      }
+      this._saveStorage();
+      return { progress: this.summary() };
+    }
+
+    exportSavePayload() {
+      return {
+        app: "PIECE_PUZZL",
+        version: 1,
+        exported_at: new Date().toISOString(),
+        last_level: this.store.last_level,
+        muted: this.store.muted,
+        records: this.store.records,
+      };
+    }
+
+    importSavePayload(parsed) {
+      if (!parsed || typeof parsed !== "object" || typeof parsed.records !== "object") {
+        throw new Error("存檔格式無效");
+      }
+      const cleanedRecords = {};
+      for (const [k, rec] of Object.entries(parsed.records)) {
+        const id = Number(k);
+        if (!Number.isInteger(id) || !this.levelsById.has(id) || !rec || typeof rec !== "object") {
+          continue;
+        }
+        cleanedRecords[String(id)] = {
+          best_time: Number(rec.best_time) || 0,
+          best_steps: Number(rec.best_steps) || 0,
+          best_rating: String(rec.best_rating || "ENTRY"),
+          cleared_count: Math.max(1, Number(rec.cleared_count) || 1),
+          used_teaching_only: Boolean(rec.used_teaching_only),
+        };
+      }
+      const lastLvl = Number(parsed.last_level);
+      this.store = {
+        last_level: this.levelsById.has(lastLvl) ? lastLvl : this.store.last_level,
+        muted: typeof parsed.muted === "boolean" ? parsed.muted : this.store.muted,
+        records: cleanedRecords,
+      };
+      this._saveStorage();
+      return this.summary();
+    }
+  }
+
+  /**
+   * Flask HTTP backend adapter (used when running via `python app.py`).
+   */
+  class FlaskBackend {
+    async getConfig() {
+      return (await fetch("/api/config")).json();
+    }
+
+    async getLevels() {
+      return (await fetch("/api/levels")).json();
+    }
+
+    async getLevelDetail(levelId, remember) {
+      const res = await fetch(`/api/levels/${levelId}${remember ? "?remember=1" : ""}`);
+      if (!res.ok) return null;
+      return res.json();
+    }
+
+    async solve(pieces) {
+      const res = await fetch("/api/solve", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pieces }),
+      });
+      if (!res.ok) return { solvable: false, total_steps: 0, steps: [] };
+      return res.json();
+    }
+
+    async complete(payload) {
+      const res = await fetch("/api/complete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) return null;
+      return res.json();
+    }
+
+    async saveSettings(payload) {
+      const res = await fetch("/api/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) return null;
+      return res.json();
+    }
+  }
+
+  class PiecePuzzlApp {
+    constructor() {
+      this.isStandalone = Boolean(window.STANDALONE_DATA);
+      this.backend = this.isStandalone
+        ? new LocalBackend(window.STANDALONE_DATA)
+        : new FlaskBackend();
+
+      this.synth = new window.SoundSynth();
+      this.led = new window.LedMatrix(
+        document.getElementById("ledGrid"),
+        document.getElementById("ledFlash")
+      );
+
+      // DOM refs
+      this.appShell = document.getElementById("appShell");
+      this.consoleChassis = document.getElementById("consoleChassis");
+      this.boardWell = document.getElementById("boardWell");
+      this.boardGridBg = document.getElementById("boardGridBg");
+      this.piecesLayer = document.getElementById("piecesLayer");
+      this.teachingOverlay = document.getElementById("teachingOverlay");
+      this.standbyOverlay = document.getElementById("standbyOverlay");
+      this.victoryOverlay = document.getElementById("victoryOverlay");
+
+      this.oledLvl = document.getElementById("oledLvl");
+      this.oledTime = document.getElementById("oledTime");
+      this.oledGrade = document.getElementById("oledGrade");
+      this.modeBadge = document.getElementById("modeBadge");
+      this.consoleHint = document.getElementById("consoleHint");
+
+      this.hudTierBadge = document.getElementById("hudTierBadge");
+      this.hudLevelTitle = document.getElementById("hudLevelTitle");
+      this.hudBestBadge = document.getElementById("hudBestBadge");
+      this.hudSteps = document.getElementById("hudSteps");
+      this.hudOptimal = document.getElementById("hudOptimal");
+      this.hudTimer = document.getElementById("hudTimer");
+      this.hudLiveGrade = document.getElementById("hudLiveGrade");
+      this.ratingBarFill = document.getElementById("ratingBarFill");
+      this.milestoneNote = document.getElementById("milestoneNote");
+      this.hudOverallProgress = document.getElementById("hudOverallProgress");
+
+      this.teachingPanel = document.getElementById("teachingPanel");
+      this.teachStepCounter = document.getElementById("teachStepCounter");
+      this.teachMoveDesc = document.getElementById("teachMoveDesc");
+      this.btnTeach = document.getElementById("btnTeach");
+      this.btnTeachAuto = document.getElementById("btnTeachAuto");
+
+      this.tierTabs = document.getElementById("tierTabs");
+      this.levelsGrid = document.getElementById("levelsGrid");
+      this.jumpInput = document.getElementById("jumpInput");
+      this.muteIcon = document.getElementById("muteIcon");
+
+      this.saveModeLabel = document.getElementById("saveModeLabel");
+      this.saveFeedback = document.getElementById("saveFeedback");
+      this.importSaveInput = document.getElementById("importSaveInput");
+      this.drawerBackdrop = document.getElementById("drawerBackdrop");
+      this.btnInstallPwa = document.getElementById("btnInstallPwa");
+      this.btnFullscreen = document.getElementById("btnFullscreen");
+      this.deferredInstallPrompt = null;
+
+      if (this.saveModeLabel) {
+        if (this.isStandalone && !this.backend.storageAvailable) {
+          this.saveModeLabel.textContent = "💾 存檔受限（建議改用匯出或 PWA 安裝）";
+        } else {
+          this.saveModeLabel.textContent = this.isStandalone
+            ? "💾 單機存檔（瀏覽器本地）"
+            : "💾 存檔管理";
+        }
+      }
+
+      // App state
+      this.totalLevels = 524;
+      this.tiers = [];
+      this.levelsIndex = [];
+      this.activeTierId = "getting_started";
+      this.progress = { last_level: 1, muted: false, cleared_count: 0, records: {} };
+
+      // Current level state
+      this.levelMeta = null;
+      this.initialPieces = [];
+      this.pieces = [];
+      this.pieceEls = new Map();
+      this.history = [];
+      this.steps = 0;
+      this.cleared = false;
+      this.standby = false;
+      this.usedTeachingThisRun = false;
+
+      // Timer state
+      this.elapsedSeconds = 0;
+      this.timerRunning = false;
+      this.timerLastTs = null;
+      this.firedMilestones = new Set();
+
+      // Teaching mode state
+      this.teaching = {
+        active: false,
+        loading: false,
+        steps: [],
+        index: 0,
+        basePieces: [],
+        autoTimer: null,
+      };
+
+      // Drag state
+      this.drag = null;
+
+      // Hardware combo tracking (< + > simultaneously = mute)
+      this.heldHwKeys = new Set();
+
+      this._buildGridBg();
+      this._bindControls();
+      this._initDrawerMode();
+      this._initPwaAndFullscreen();
+      this._startRafLoop();
+      this._init();
+    }
+
+    _isDrawerViewport() {
+      return window.innerWidth <= 960;
+    }
+
+    _setPanelCollapsed(collapsed) {
+      this.appShell.classList.toggle("panel-collapsed", collapsed);
+      const txt = document.getElementById("panelToggleText");
+      if (txt) txt.textContent = collapsed ? "展開側欄" : "收合側欄";
+      if (this.drawerBackdrop) {
+        this.drawerBackdrop.hidden = collapsed || !this._isDrawerViewport();
+      }
+    }
+
+    _initDrawerMode() {
+      // Collapse side panel by default on portrait tablets / phones so handheld console fills the screen
+      if (this._isDrawerViewport()) {
+        this._setPanelCollapsed(true);
+      }
+    }
+
+    _initPwaAndFullscreen() {
+      // Unlock Web Audio on first touch anywhere (Android Chrome requirement)
+      window.addEventListener("pointerdown", () => this.synth.unlock(), { once: true });
+
+      // Suppress Android long-press system context menu on the handheld console
+      this.consoleChassis.addEventListener("contextmenu", (e) => e.preventDefault());
+
+      // Fullscreen toggle
+      if (this.btnFullscreen) {
+        const canFs = Boolean(
+          document.fullscreenEnabled || document.webkitFullscreenEnabled
+        );
+        if (!canFs) {
+          this.btnFullscreen.hidden = true;
+        } else {
+          const syncFsIcon = () => {
+            const active = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+            const icon = document.getElementById("fsIcon");
+            if (icon) icon.textContent = active ? "⤢" : "⛶";
+          };
+          this.btnFullscreen.addEventListener("click", async () => {
+            try {
+              const active = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+              if (!active) {
+                const root = document.documentElement;
+                if (root.requestFullscreen) await root.requestFullscreen();
+                else if (root.webkitRequestFullscreen) root.webkitRequestFullscreen();
+              } else {
+                if (document.exitFullscreen) await document.exitFullscreen();
+                else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+              }
+            } catch (_) {}
+          });
+          document.addEventListener("fullscreenchange", syncFsIcon);
+          document.addEventListener("webkitfullscreenchange", syncFsIcon);
+        }
+      }
+
+      // PWA Install Prompt (Chrome Android / Desktop)
+      window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        this.deferredInstallPrompt = e;
+        if (this.btnInstallPwa) this.btnInstallPwa.hidden = false;
+      });
+
+      window.addEventListener("appinstalled", () => {
+        this.deferredInstallPrompt = null;
+        if (this.btnInstallPwa) this.btnInstallPwa.hidden = true;
+      });
+
+      if (this.btnInstallPwa) {
+        this.btnInstallPwa.addEventListener("click", async () => {
+          if (!this.deferredInstallPrompt) return;
+          this.deferredInstallPrompt.prompt();
+          try {
+            await this.deferredInstallPrompt.userChoice;
+          } catch (_) {}
+          this.deferredInstallPrompt = null;
+          this.btnInstallPwa.hidden = true;
+        });
+      }
+
+      // Register Service Worker when served over HTTPS or localhost (PWA mode)
+      if (
+        "serviceWorker" in navigator &&
+        (window.location.protocol === "https:" || window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") &&
+        window.PWA_ENABLED
+      ) {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      }
+    }
+
+    _metrics() {
+      const style = getComputedStyle(document.documentElement);
+      const cell = parseFloat(style.getPropertyValue("--cell-size")) || 74;
+      const gap = parseFloat(style.getPropertyValue("--cell-gap")) || 6;
+      return { cell, gap, stride: cell + gap };
+    }
+
+    _buildGridBg() {
+      this.boardGridBg.innerHTML = "";
+      for (let i = 0; i < BOARD_W * BOARD_H; i++) {
+        const slot = document.createElement("div");
+        slot.className = "grid-slot";
+        this.boardGridBg.appendChild(slot);
+      }
+    }
+
+    async _init() {
+      try {
+        const [cfg, lvls] = await Promise.all([
+          this.backend.getConfig(),
+          this.backend.getLevels(),
+        ]);
+
+        this.totalLevels = cfg.total_levels;
+        this.tiers = cfg.tiers;
+        this.levelsIndex = lvls.levels;
+        this.progress = cfg.progress;
+        this.jumpInput.max = String(this.totalLevels);
+
+        this.synth.setMuted(Boolean(this.progress.muted));
+        this._updateMuteUI();
+        this._renderTierTabs();
+
+        const startLevel = Math.max(1, Math.min(this.progress.last_level || 1, this.totalLevels));
+        await this.loadLevel(startLevel, false);
+      } catch (err) {
+        this.consoleHint.textContent = "載入題庫失敗，請重新整理頁面";
+        console.error(err);
+      }
+    }
+
+    async loadLevel(levelId, remember = true) {
+      const clamped = Math.max(1, Math.min(levelId, this.totalLevels));
+      this._stopTeaching(false);
+      this.victoryOverlay.hidden = true;
+      this.cleared = false;
+      this.usedTeachingThisRun = false;
+
+      const data = await this.backend.getLevelDetail(clamped, remember);
+      if (!data) return;
+
+      this.levelMeta = data;
+      this.initialPieces = data.board.pieces.map((p) => ({ ...p }));
+      this.pieces = data.board.pieces.map((p) => ({ ...p }));
+      this.history = [];
+      this.steps = 0;
+
+      this._resetTimer(true);
+
+      this.activeTierId = data.tier;
+      this._renderTierTabs();
+      this._renderLevelsGrid();
+
+      this._mountPieces();
+      this._updateAllUI();
+      this.led.flashText(`L${String(clamped).padStart(3, "0")}`, 650);
+    }
+
+    resetCurrentLevel() {
+      if (!this.levelMeta) return;
+      this._stopTeaching(false);
+      this.victoryOverlay.hidden = true;
+      this.cleared = false;
+      this.usedTeachingThisRun = false;
+      this.pieces = this.initialPieces.map((p) => ({ ...p }));
+      this.history = [];
+      this.steps = 0;
+      this._resetTimer(true);
+      this._mountPieces();
+      this._updateAllUI();
+      this.led.flashText("RESET", 500);
+    }
+
+    _resetTimer(startNow) {
+      this.elapsedSeconds = 0;
+      this.timerRunning = Boolean(startNow);
+      this.timerLastTs = performance.now();
+      this.firedMilestones.clear();
+    }
+
+    _startRafLoop() {
+      const tick = (now) => {
+        if (this.timerRunning && !this.standby && !this.cleared) {
+          if (this.timerLastTs !== null) {
+            const dt = (now - this.timerLastTs) / 1000;
+            if (dt > 0 && dt < 2) {
+              const prev = this.elapsedSeconds;
+              this.elapsedSeconds = Math.min(MAX_SECONDS, prev + dt);
+              this._checkMilestones(prev, this.elapsedSeconds);
+            }
+          }
+          this.timerLastTs = now;
+          this._updateTimerUI();
+        } else {
+          this.timerLastTs = now;
+        }
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }
+
+    _checkMilestones(prevSec, curSec) {
+      for (const m of MILESTONES) {
+        if (prevSec < m.seconds && curSec >= m.seconds && !this.firedMilestones.has(m.seconds)) {
+          this.firedMilestones.add(m.seconds);
+          this.synth.playMilestoneBeeps(m.beeps);
+          this.led.flashText(`${m.seconds}s`, 650);
+        }
+      }
+    }
+
+    /* ---------- Board Geometry & Collision ---------- */
+
+    _buildOccupancyGrid(excludeId = null) {
+      const grid = Array.from({ length: BOARD_H }, () => Array(BOARD_W).fill(null));
+      for (const p of this.pieces) {
+        if (p.id === excludeId) continue;
+        for (let dy = 0; dy < p.h; dy++) {
+          for (let dx = 0; dx < p.w; dx++) {
+            grid[p.y + dy][p.x + dx] = p.id;
+          }
+        }
+      }
+      return grid;
+    }
+
+    _canPlaceAt(piece, nx, ny, grid) {
+      if (nx < 0 || ny < 0 || nx + piece.w > BOARD_W || ny + piece.h > BOARD_H) {
+        return false;
+      }
+      for (let dy = 0; dy < piece.h; dy++) {
+        for (let dx = 0; dx < piece.w; dx++) {
+          if (grid[ny + dy][nx + dx] !== null) return false;
+        }
+      }
+      return true;
+    }
+
+    _slideBounds(piece) {
+      const grid = this._buildOccupancyGrid(piece.id);
+      let minX = piece.x;
+      while (this._canPlaceAt(piece, minX - 1, piece.y, grid)) minX--;
+      let maxX = piece.x;
+      while (this._canPlaceAt(piece, maxX + 1, piece.y, grid)) maxX++;
+      let minY = piece.y;
+      while (this._canPlaceAt(piece, piece.x, minY - 1, grid)) minY--;
+      let maxY = piece.y;
+      while (this._canPlaceAt(piece, piece.x, maxY + 1, grid)) maxY++;
+      return { minX, maxX, minY, maxY };
+    }
+
+    /* ---------- Piece Mounting & Positioning ---------- */
+
+    _mountPieces() {
+      this.piecesLayer.innerHTML = "";
+      this.pieceEls.clear();
+      const { cell, gap, stride } = this._metrics();
+
+      for (const p of this.pieces) {
+        const el = document.createElement("div");
+        el.className = `piece piece-${p.kind}`;
+        el.dataset.id = p.id;
+        el.style.width = `${p.w * cell + (p.w - 1) * gap}px`;
+        el.style.height = `${p.h * cell + (p.h - 1) * gap}px`;
+        el.style.transform = `translate3d(${gap + p.x * stride}px, ${gap + p.y * stride}px, 0)`;
+
+        const molding = document.createElement("div");
+        molding.className = "piece-molding";
+        el.appendChild(molding);
+
+        el.addEventListener("pointerdown", (e) => this._onPiecePointerDown(e, p.id));
+
+        this.piecesLayer.appendChild(el);
+        this.pieceEls.set(p.id, el);
+      }
+    }
+
+    _syncPiecePositions() {
+      const { cell, gap, stride } = this._metrics();
+      for (const p of this.pieces) {
+        const el = this.pieceEls.get(p.id);
+        if (!el) continue;
+        el.style.width = `${p.w * cell + (p.w - 1) * gap}px`;
+        el.style.height = `${p.h * cell + (p.h - 1) * gap}px`;
+        el.style.transform = `translate3d(${gap + p.x * stride}px, ${gap + p.y * stride}px, 0)`;
+      }
+    }
+
+    /* ---------- Pointer Drag & Click-to-Slide ---------- */
+
+    _onPiecePointerDown(e, pieceId) {
+      if (this.standby || this.cleared) return;
+      if (this.teaching.active) {
+        this._stopTeaching(false);
+      }
+
+      const piece = this.pieces.find((p) => p.id === pieceId);
+      const el = this.pieceEls.get(pieceId);
+      if (!piece || !el) return;
+
+      e.preventDefault();
+      el.setPointerCapture(e.pointerId);
+      el.classList.add("dragging");
+
+      const bounds = this._slideBounds(piece);
+      const { gap, stride } = this._metrics();
+
+      this.drag = {
+        pieceId,
+        pointerId: e.pointerId,
+        startClientX: e.clientX,
+        startClientY: e.clientY,
+        origX: piece.x,
+        origY: piece.y,
+        curX: piece.x,
+        curY: piece.y,
+        axis: null,
+        bounds,
+        gap,
+        stride,
+        movedPx: 0,
+      };
+
+      const onMove = (ev) => this._onPiecePointerMove(ev);
+      const onUp = (ev) => {
+        el.removeEventListener("pointermove", onMove);
+        el.removeEventListener("pointerup", onUp);
+        el.removeEventListener("pointercancel", onUp);
+        this._onPiecePointerUp(ev);
+      };
+
+      el.addEventListener("pointermove", onMove);
+      el.addEventListener("pointerup", onUp);
+      el.addEventListener("pointercancel", onUp);
+    }
+
+    _onPiecePointerMove(e) {
+      if (!this.drag || e.pointerId !== this.drag.pointerId) return;
+      const d = this.drag;
+      const dxPx = e.clientX - d.startClientX;
+      const dyPx = e.clientY - d.startClientY;
+      d.movedPx = Math.max(d.movedPx, Math.hypot(dxPx, dyPx));
+
+      const canX = d.bounds.minX !== d.bounds.maxX;
+      const canY = d.bounds.minY !== d.bounds.maxY;
+
+      if (!d.axis || (Math.abs(dxPx) < 14 && Math.abs(dyPx) < 14)) {
+        if (canX && !canY) {
+          d.axis = "x";
+        } else if (canY && !canX) {
+          d.axis = "y";
+        } else if (canX && canY) {
+          if (Math.abs(dxPx) > 5 || Math.abs(dyPx) > 5) {
+            d.axis = Math.abs(dxPx) >= Math.abs(dyPx) ? "x" : "y";
+          }
+        }
+      }
+
+      let gx = d.origX;
+      let gy = d.origY;
+
+      if (d.axis === "x" && canX) {
+        const raw = d.origX + dxPx / d.stride;
+        gx = Math.max(d.bounds.minX, Math.min(d.bounds.maxX, raw));
+      } else if (d.axis === "y" && canY) {
+        const raw = d.origY + dyPx / d.stride;
+        gy = Math.max(d.bounds.minY, Math.min(d.bounds.maxY, raw));
+      }
+
+      d.curX = gx;
+      d.curY = gy;
+
+      const el = this.pieceEls.get(d.pieceId);
+      if (el) {
+        el.style.transform = `translate3d(${d.gap + gx * d.stride}px, ${d.gap + gy * d.stride}px, 0)`;
+      }
+    }
+
+    _onPiecePointerUp(e) {
+      if (!this.drag || e.pointerId !== this.drag.pointerId) return;
+      const d = this.drag;
+      this.drag = null;
+
+      const el = this.pieceEls.get(d.pieceId);
+      if (el) el.classList.remove("dragging");
+
+      const piece = this.pieces.find((p) => p.id === d.pieceId);
+      if (!piece) return;
+
+      let targetX = Math.round(d.curX);
+      let targetY = Math.round(d.curY);
+
+      if (d.movedPx < 10 && targetX === d.origX && targetY === d.origY) {
+        const dirs = [];
+        if (d.bounds.maxX > d.origX) dirs.push([d.origX + 1, d.origY]);
+        if (d.bounds.minX < d.origX) dirs.push([d.origX - 1, d.origY]);
+        if (d.bounds.maxY > d.origY) dirs.push([d.origX, d.origY + 1]);
+        if (d.bounds.minY < d.origY) dirs.push([d.origX, d.origY - 1]);
+
+        if (dirs.length === 1) {
+          [targetX, targetY] = dirs[0];
+        } else if (dirs.length === 0) {
+          this.synth.playBlocked();
+        }
+      }
+
+      if (targetX !== d.origX || targetY !== d.origY) {
+        this._commitMove(piece, targetX, targetY);
+      } else {
+        this._syncPiecePositions();
+      }
+    }
+
+    _commitMove(piece, targetX, targetY) {
+      this.history.push(this.pieces.map((p) => ({ ...p })));
+      piece.x = targetX;
+      piece.y = targetY;
+      this.steps += 1;
+
+      this.synth.playSlide();
+      this._syncPiecePositions();
+      this._updateAllUI();
+
+      const big = this.pieces.find((p) => p.kind === "big");
+      if (big && big.x === GOAL_X && big.y === GOAL_Y) {
+        this._handleVictory();
+      }
+    }
+
+    undoMove() {
+      if (this.standby || this.cleared || this.history.length === 0) return;
+      if (this.teaching.active) this._stopTeaching(false);
+      this.pieces = this.history.pop();
+      this.steps = Math.max(0, this.steps - 1);
+      this.synth.playSlide();
+      this._syncPiecePositions();
+      this._updateAllUI();
+    }
+
+    async _handleVictory() {
+      this.cleared = true;
+      this.timerRunning = false;
+      const elapsed = Number(this.elapsedSeconds.toFixed(2));
+      const rating = getRatingForSeconds(elapsed);
+
+      this.synth.playVictory(rating.grade);
+      this.led.flashText(`CLR ${rating.grade}`, 1200);
+      this._updateAllUI();
+
+      document.getElementById("victoryGrade").textContent = rating.grade;
+      document.getElementById("victoryGradeLabel").textContent = `${rating.zh} · ${rating.en}`;
+      document.getElementById("victoryTime").textContent = `${elapsed.toFixed(1)}s`;
+      document.getElementById("victorySteps").textContent = String(this.steps);
+      document.getElementById("victoryOptimal").textContent = String(this.levelMeta.min_steps);
+      document.getElementById("victoryNewBest").hidden = true;
+      this.victoryOverlay.hidden = false;
+
+      try {
+        const data = await this.backend.complete({
+          level_id: this.levelMeta.id,
+          elapsed_seconds: elapsed,
+          steps: this.steps,
+          used_teaching: this.usedTeachingThisRun,
+        });
+        if (data) {
+          this.progress = data.progress;
+          this.levelMeta.record = data.record;
+          if (data.is_new_best_time || data.is_new_best_steps) {
+            document.getElementById("victoryNewBest").hidden = false;
+          }
+          this._renderLevelsGrid();
+          this._updateAllUI();
+        }
+      } catch (err) {
+        console.error("Failed to save completion:", err);
+      }
+    }
+
+    /* ---------- Teaching Mode (Real-Time BFS Solver) ---------- */
+
+    async toggleTeachingMode() {
+      if (this.standby || this.cleared) return;
+      if (this.teaching.active) {
+        this._stopTeaching(true);
+        return;
+      }
+
+      this.teaching.loading = true;
+      this.teachingPanel.hidden = false;
+      this.teachMoveDesc.textContent = "正在以 BFS 演算法計算當前盤面最短解...";
+      this.teachStepCounter.textContent = "...";
+      this.led.flashText("TEACH", 600);
+
+      try {
+        // Yield 1 frame so loading text paints before local JS BFS runs
+        if (this.isStandalone) {
+          await new Promise((r) => setTimeout(r, 10));
+        }
+        const data = await this.backend.solve(this.pieces);
+        this.teaching.loading = false;
+
+        if (!data || !data.solvable) {
+          this.teachMoveDesc.textContent = "目前盤面無解，建議先按「重置」重新開始。";
+          return;
+        }
+
+        this.usedTeachingThisRun = true;
+        this.teaching.active = true;
+        this.teaching.steps = data.steps;
+        this.teaching.index = 0;
+        this.teaching.basePieces = this.pieces.map((p) => ({ ...p }));
+
+        this.synth.playTeachingStep();
+        this._renderTeachingState();
+        this._updateAllUI();
+      } catch (err) {
+        this.teaching.loading = false;
+        this.teachMoveDesc.textContent = "求解失敗，請稍後再試";
+        console.error(err);
+      }
+    }
+
+    _stopTeaching(showFlash = true) {
+      if (this.teaching.autoTimer) {
+        clearInterval(this.teaching.autoTimer);
+        this.teaching.autoTimer = null;
+      }
+      const wasActive = this.teaching.active;
+      this.teaching.active = false;
+      this.teaching.steps = [];
+      this.teaching.index = 0;
+      this.teachingPanel.hidden = true;
+      this.teachingOverlay.hidden = true;
+      this.teachingOverlay.innerHTML = "";
+      this.btnTeachAuto.textContent = "▶ 自動示範";
+
+      for (const el of this.pieceEls.values()) {
+        el.classList.remove("teaching-highlight");
+      }
+
+      if (wasActive && showFlash) {
+        this.led.flashText("PLAY", 450);
+      }
+      this._updateAllUI();
+    }
+
+    teachingStep(delta) {
+      if (!this.teaching.active) return;
+      const total = this.teaching.steps.length;
+      const nextIdx = Math.max(0, Math.min(total, this.teaching.index + delta));
+      if (nextIdx === this.teaching.index) return;
+
+      this.teaching.index = nextIdx;
+      const snapshot =
+        nextIdx === 0
+          ? this.teaching.basePieces
+          : this.teaching.steps[nextIdx - 1].pieces;
+
+      this.pieces = snapshot.map((p) => ({ ...p }));
+      this.steps = Math.max(this.steps, nextIdx);
+      this.synth.playTeachingStep();
+      this._syncPiecePositions();
+      this._renderTeachingState();
+      this._updateAllUI();
+
+      if (nextIdx === total) {
+        this._stopTeaching(false);
+        this._handleVictory();
+      }
+    }
+
+    toggleTeachingAutoPlay() {
+      if (!this.teaching.active) return;
+      if (this.teaching.autoTimer) {
+        clearInterval(this.teaching.autoTimer);
+        this.teaching.autoTimer = null;
+        this.btnTeachAuto.textContent = "▶ 自動示範";
+        return;
+      }
+      this.btnTeachAuto.textContent = "⏸ 暫停示範";
+      this.teaching.autoTimer = setInterval(() => {
+        if (!this.teaching.active) {
+          clearInterval(this.teaching.autoTimer);
+          this.teaching.autoTimer = null;
+          return;
+        }
+        this.teachingStep(1);
+      }, 480);
+    }
+
+    _renderTeachingState() {
+      const total = this.teaching.steps.length;
+      const idx = this.teaching.index;
+      this.teachStepCounter.textContent = `步驟 ${idx} / ${total}`;
+
+      for (const el of this.pieceEls.values()) {
+        el.classList.remove("teaching-highlight");
+      }
+      this.teachingOverlay.innerHTML = "";
+
+      if (idx >= total) {
+        this.teachingOverlay.hidden = true;
+        this.teachMoveDesc.textContent = "已抵達出口完成過關！";
+        this.led.renderFromPieces(this.pieces);
+        return;
+      }
+
+      const nextStep = this.teaching.steps[idx];
+      const mv = nextStep.move;
+      const piece = this.pieces.find((p) => p.id === mv.piece_id);
+      if (!piece) return;
+
+      const el = this.pieceEls.get(piece.id);
+      if (el) el.classList.add("teaching-highlight");
+
+      this.teachMoveDesc.textContent =
+        `第 ${idx + 1} 步：將「${KIND_ZH[piece.kind]}」${DIR_ZH[mv.direction]}滑動 ${mv.distance} 格`;
+
+      const { cell, gap, stride } = this._metrics();
+      const destX = nextStep.to.x;
+      const destY = nextStep.to.y;
+
+      const ghost = document.createElement("div");
+      ghost.className = "teach-ghost";
+      ghost.style.left = `${gap + destX * stride}px`;
+      ghost.style.top = `${gap + destY * stride}px`;
+      ghost.style.width = `${piece.w * cell + (piece.w - 1) * gap}px`;
+      ghost.style.height = `${piece.h * cell + (piece.h - 1) * gap}px`;
+
+      const arrow = document.createElement("div");
+      arrow.className = "teach-arrow";
+      const midX = gap + ((piece.x + destX) / 2 + piece.w / 2) * stride - gap / 2;
+      const midY = gap + ((piece.y + destY) / 2 + piece.h / 2) * stride - gap / 2;
+      arrow.style.left = `${midX}px`;
+      arrow.style.top = `${midY}px`;
+      arrow.textContent = DIR_ARROW[mv.direction] || "→";
+
+      this.teachingOverlay.appendChild(ghost);
+      this.teachingOverlay.appendChild(arrow);
+      this.teachingOverlay.hidden = false;
+
+      const targetCells = [];
+      for (let dy = 0; dy < piece.h; dy++) {
+        for (let dx = 0; dx < piece.w; dx++) {
+          targetCells.push([destX + dx, destY + dy]);
+        }
+      }
+      this.led.renderFromPieces(this.pieces, piece.id, targetCells);
+    }
+
+    /* ---------- Export / Import Save JSON ---------- */
+
+    _showSaveFeedback(message, isError = false) {
+      if (!this.saveFeedback) return;
+      this.saveFeedback.textContent = message;
+      this.saveFeedback.classList.toggle("error", isError);
+      this.saveFeedback.hidden = false;
+      clearTimeout(this._saveFbTimer);
+      this._saveFbTimer = setTimeout(() => {
+        this.saveFeedback.hidden = true;
+      }, 3600);
+    }
+
+    exportSave() {
+      const payload = this.isStandalone
+        ? this.backend.exportSavePayload()
+        : {
+            app: "PIECE_PUZZL",
+            version: 1,
+            exported_at: new Date().toISOString(),
+            last_level: this.progress.last_level,
+            muted: this.progress.muted,
+            records: this.progress.records || {},
+          };
+
+      const blob = new Blob([JSON.stringify(payload, null, 2)], {
+        type: "application/json",
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "piece_puzzl_save.json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      this.synth.playButton(false);
+      this._showSaveFeedback("已匯出 piece_puzzl_save.json");
+    }
+
+    async importSaveFile(file) {
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        if (this.isStandalone) {
+          this.progress = this.backend.importSavePayload(parsed);
+        } else {
+          // In Flask mode, import records by applying settings + notifying user
+          if (!parsed || typeof parsed.records !== "object") {
+            throw new Error("存檔格式無效");
+          }
+          for (const [k, rec] of Object.entries(parsed.records)) {
+            const id = Number(k);
+            if (!Number.isInteger(id)) continue;
+            await this.backend.complete({
+              level_id: id,
+              elapsed_seconds: Number(rec.best_time) || 0,
+              steps: Number(rec.best_steps) || 0,
+              used_teaching: Boolean(rec.used_teaching_only),
+            });
+          }
+          const cfg = await this.backend.getConfig();
+          this.progress = cfg.progress;
+        }
+
+        this.synth.setMuted(Boolean(this.progress.muted));
+        this._updateMuteUI();
+        this._renderLevelsGrid();
+        this._updateAllUI();
+        this.synth.playButton(true);
+        this._showSaveFeedback(
+          `匯入成功！共還原 ${this.progress.cleared_count} 關通關紀錄`
+        );
+      } catch (err) {
+        this._showSaveFeedback(`匯入失敗：${err.message || "JSON 格式錯誤"}`, true);
+      } finally {
+        this.importSaveInput.value = "";
+      }
+    }
+
+    /* ---------- Standby & Mute ---------- */
+
+    toggleStandby() {
+      this.standby = !this.standby;
+      this.standbyOverlay.hidden = !this.standby;
+      this.consoleChassis.classList.toggle("standby", this.standby);
+      this.synth.playPower(!this.standby);
+      if (this.standby) {
+        this.led.clear();
+      } else {
+        this._updateAllUI();
+      }
+    }
+
+    async toggleMute() {
+      const nextMuted = !this.synth.muted;
+      this.synth.setMuted(nextMuted);
+      this._updateMuteUI();
+      if (!nextMuted) this.synth.playButton(false);
+      this.led.flashText(nextMuted ? "MUTE" : "SND", 550);
+
+      try {
+        await this.backend.saveSettings({ muted: nextMuted });
+      } catch (_) {}
+    }
+
+    _updateMuteUI() {
+      this.muteIcon.textContent = this.synth.muted ? "🔇" : "🔊";
+    }
+
+    /* ---------- UI Sync ---------- */
+
+    _updateTimerUI() {
+      const sec = this.elapsedSeconds;
+      const rating = getRatingForSeconds(sec);
+
+      this.oledTime.textContent = `${String(Math.floor(sec)).padStart(3, "0")}s`;
+      this.oledGrade.textContent = rating.grade === "ENTRY" ? "E-" : rating.grade;
+      this.oledGrade.className = `oled-grade grade-${rating.grade}`;
+
+      this.hudTimer.textContent = `${sec.toFixed(1).padStart(5, "0")}s`;
+      this.hudLiveGrade.textContent = `${rating.grade} ${rating.zh}`;
+      this.hudLiveGrade.className = `grade-chip grade-${rating.grade}`;
+
+      const knots = [0, 20, 60, 300, 500, 700, 800];
+      let pct = 100;
+      for (let i = 0; i < knots.length - 1; i++) {
+        if (sec <= knots[i + 1]) {
+          const frac = (sec - knots[i]) / (knots[i + 1] - knots[i]);
+          pct = ((i + frac) / 6) * 100;
+          break;
+        }
+      }
+      this.ratingBarFill.style.width = `${Math.min(100, Math.max(0, pct))}%`;
+
+      const nextMs = MILESTONES.find((m) => m.seconds > sec);
+      if (nextMs) {
+        this.milestoneNote.textContent = `下次計時提示音：${nextMs.seconds}s（${nextMs.beeps} 聲）`;
+      } else {
+        this.milestoneNote.textContent = "已超過 800s 門檻（999s 上限）";
+      }
+    }
+
+    _updateAllUI() {
+      if (!this.levelMeta) return;
+      const lvl = this.levelMeta;
+
+      this.oledLvl.textContent = `LV.${String(lvl.id).padStart(3, "0")}`;
+      this.hudTierBadge.textContent = `${lvl.tier_en} · ${lvl.tier_zh}`;
+      this.hudLevelTitle.textContent = `#${lvl.id} ${lvl.title}`;
+      this.hudSteps.textContent = String(this.steps);
+      this.hudOptimal.textContent = `/ 最佳 ${lvl.min_steps} 步`;
+
+      const rec = this.progress.records?.[String(lvl.id)] || lvl.record;
+      if (rec) {
+        this.hudBestBadge.textContent = `最佳 ${rec.best_rating} · ${rec.best_time}s · ${rec.best_steps}步`;
+        this.hudBestBadge.className = "best-badge cleared";
+      } else {
+        this.hudBestBadge.textContent = "尚未通關";
+        this.hudBestBadge.className = "best-badge";
+      }
+
+      this.hudOverallProgress.textContent = `已通關 ${this.progress.cleared_count || 0} / ${this.totalLevels}`;
+      this.btnTeach.classList.toggle("active", this.teaching.active);
+
+      if (this.cleared) {
+        this.modeBadge.textContent = "CLEARED";
+        this.modeBadge.className = "status-pill cleared";
+        this.consoleHint.textContent = "恭喜過關！按 ▶ 前往下一關";
+      } else if (this.teaching.active) {
+        this.modeBadge.textContent = "TEACHING";
+        this.modeBadge.className = "status-pill teaching";
+        this.consoleHint.textContent = "短按 ▶ 下一步 · 長按 ▶ +10 步 · 長按 ◀ 退出";
+      } else {
+        this.modeBadge.textContent = "PLAY MODE";
+        this.modeBadge.className = "status-pill";
+        this.consoleHint.textContent = "拖曳或點擊方塊滑動至底部綠色出口";
+      }
+
+      if (!this.teaching.active && !this.standby) {
+        this.led.renderFromPieces(this.pieces);
+      }
+      this._updateTimerUI();
+    }
+
+    /* ---------- Sidebar Level Browser ---------- */
+
+    _renderTierTabs() {
+      this.tierTabs.innerHTML = "";
+      for (const t of this.tiers) {
+        const btn = document.createElement("button");
+        btn.className = `tier-tab${t.id === this.activeTierId ? " active" : ""}`;
+        btn.textContent = `${t.zh} ${t.start}-${t.end}`;
+        btn.addEventListener("click", () => {
+          this.activeTierId = t.id;
+          this._renderTierTabs();
+          this._renderLevelsGrid();
+        });
+        this.tierTabs.appendChild(btn);
+      }
+    }
+
+    _renderLevelsGrid() {
+      this.levelsGrid.innerHTML = "";
+      const filtered = this.levelsIndex.filter((lv) => lv.tier === this.activeTierId);
+      const records = this.progress.records || {};
+      const curId = this.levelMeta ? this.levelMeta.id : -1;
+
+      const frag = document.createDocumentFragment();
+      for (const lv of filtered) {
+        const rec = records[String(lv.id)];
+        const cell = document.createElement("button");
+        cell.className = "lvl-cell";
+        if (lv.id === curId) cell.classList.add("current");
+        if (rec) cell.classList.add("cleared");
+        cell.title = `#${lv.id} ${lv.title}（最佳 ${lv.min_steps} 步）`;
+        cell.innerHTML = `
+          <span>${lv.id}</span>
+          <small>${lv.min_steps}步</small>
+          ${rec ? `<span class="cell-grade">${rec.best_rating === "ENTRY" ? "✓" : rec.best_rating}</span>` : ""}
+        `;
+        cell.addEventListener("click", () => {
+          this.synth.playButton(false);
+          this.loadLevel(lv.id, true);
+          if (this._isDrawerViewport()) {
+            this._setPanelCollapsed(true);
+          }
+        });
+        frag.appendChild(cell);
+      }
+      this.levelsGrid.appendChild(frag);
+    }
+
+    /* ---------- Hardware Button Short/Long Press & Keyboard ---------- */
+
+    _bindHardwareButton(el, keyName, { onShort, onLong, holdMs = 550 }) {
+      let timer = null;
+      let firedLong = false;
+
+      const down = (e) => {
+        e.preventDefault();
+        el.classList.add("pressed");
+        this.heldHwKeys.add(keyName);
+
+        if (this.heldHwKeys.has("left") && this.heldHwKeys.has("right")) {
+          if (timer) clearTimeout(timer);
+          firedLong = true;
+          this.toggleMute();
+          return;
+        }
+
+        firedLong = false;
+        timer = setTimeout(() => {
+          firedLong = true;
+          el.classList.add("holding");
+          this.synth.playButton(true);
+          onLong();
+        }, holdMs);
+      };
+
+      const up = () => {
+        el.classList.remove("pressed", "holding");
+        this.heldHwKeys.delete(keyName);
+        if (timer) {
+          clearTimeout(timer);
+          timer = null;
+        }
+        if (!firedLong) {
+          this.synth.playButton(false);
+          onShort();
+        }
+      };
+
+      const cancel = () => {
+        el.classList.remove("pressed", "holding");
+        this.heldHwKeys.delete(keyName);
+        if (timer) {
+          clearTimeout(timer);
+          timer = null;
+        }
+      };
+
+      el.addEventListener("pointerdown", down);
+      el.addEventListener("pointerup", up);
+      el.addEventListener("pointerleave", cancel);
+      el.addEventListener("pointercancel", cancel);
+    }
+
+    _bindControls() {
+      this._bindHardwareButton(document.getElementById("hwBtnO"), "o", {
+        holdMs: 750,
+        onShort: () => {
+          if (this.standby) {
+            this.toggleStandby();
+          } else {
+            this.resetCurrentLevel();
+          }
+        },
+        onLong: () => this.toggleStandby(),
+      });
+
+      this._bindHardwareButton(document.getElementById("hwBtnLeft"), "left", {
+        holdMs: 520,
+        onShort: () => {
+          if (this.standby) {
+            this.toggleStandby();
+            return;
+          }
+          if (this.teaching.active) {
+            this.teachingStep(-1);
+          } else if (this.levelMeta) {
+            const prev = this.levelMeta.id > 1 ? this.levelMeta.id - 1 : this.totalLevels;
+            this.loadLevel(prev, true);
+          }
+        },
+        onLong: () => {
+          if (!this.standby) this.toggleTeachingMode();
+        },
+      });
+
+      this._bindHardwareButton(document.getElementById("hwBtnRight"), "right", {
+        holdMs: 520,
+        onShort: () => {
+          if (this.standby) {
+            this.toggleStandby();
+            return;
+          }
+          if (this.teaching.active) {
+            this.teachingStep(1);
+          } else if (this.levelMeta) {
+            const next = this.levelMeta.id < this.totalLevels ? this.levelMeta.id + 1 : 1;
+            this.loadLevel(next, true);
+          }
+        },
+        onLong: () => {
+          if (this.standby) return;
+          if (this.teaching.active) {
+            this.teachingStep(10);
+          } else if (this.levelMeta) {
+            const cur = this.levelMeta.id;
+            const target = cur + 50 <= this.totalLevels ? cur + 50 : 1;
+            this.loadLevel(target, true);
+          }
+        },
+      });
+
+      this.standbyOverlay.addEventListener("click", () => {
+        if (this.standby) this.toggleStandby();
+      });
+
+      document.getElementById("btnMuteTop").addEventListener("click", () => this.toggleMute());
+
+      const btnTogglePanel = document.getElementById("btnTogglePanel");
+      btnTogglePanel.addEventListener("click", () => {
+        const willCollapse = !this.appShell.classList.contains("panel-collapsed");
+        this._setPanelCollapsed(willCollapse);
+      });
+
+      const btnCloseDrawer = document.getElementById("btnCloseDrawer");
+      if (btnCloseDrawer) {
+        btnCloseDrawer.addEventListener("click", () => this._setPanelCollapsed(true));
+      }
+      if (this.drawerBackdrop) {
+        this.drawerBackdrop.addEventListener("click", () => this._setPanelCollapsed(true));
+      }
+
+      document.getElementById("btnUndo").addEventListener("click", () => this.undoMove());
+      document.getElementById("btnReset").addEventListener("click", () => {
+        this.synth.playButton(false);
+        this.resetCurrentLevel();
+      });
+      this.btnTeach.addEventListener("click", () => this.toggleTeachingMode());
+
+      document.getElementById("btnTeachPrev").addEventListener("click", () => this.teachingStep(-1));
+      document.getElementById("btnTeachNext").addEventListener("click", () => this.teachingStep(1));
+      document.getElementById("btnTeachFast").addEventListener("click", () => this.teachingStep(10));
+      this.btnTeachAuto.addEventListener("click", () => this.toggleTeachingAutoPlay());
+      document.getElementById("btnTeachExit").addEventListener("click", () => this._stopTeaching(true));
+
+      document.getElementById("btnVictoryReplay").addEventListener("click", () => {
+        this.synth.playButton(false);
+        this.resetCurrentLevel();
+      });
+      document.getElementById("btnVictoryNext").addEventListener("click", () => {
+        this.synth.playButton(false);
+        if (this.levelMeta) {
+          const next = this.levelMeta.id < this.totalLevels ? this.levelMeta.id + 1 : 1;
+          this.loadLevel(next, true);
+        }
+      });
+
+      // Save Export / Import
+      const btnExport = document.getElementById("btnExportSave");
+      const btnImport = document.getElementById("btnImportSave");
+      if (btnExport) btnExport.addEventListener("click", () => this.exportSave());
+      if (btnImport && this.importSaveInput) {
+        btnImport.addEventListener("click", () => this.importSaveInput.click());
+        this.importSaveInput.addEventListener("change", (e) => {
+          const file = e.target.files && e.target.files[0];
+          this.importSaveFile(file);
+        });
+      }
+
+      document.getElementById("jumpForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const val = parseInt(this.jumpInput.value, 10);
+        if (!Number.isNaN(val) && val >= 1 && val <= this.totalLevels) {
+          this.synth.playButton(false);
+          this.loadLevel(val, true);
+          this.jumpInput.value = "";
+        }
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+        const key = e.key.toLowerCase();
+        if (this.standby) {
+          this.toggleStandby();
+          return;
+        }
+        if (key === "z") {
+          this.undoMove();
+        } else if (key === "r") {
+          this.resetCurrentLevel();
+        } else if (key === "t") {
+          this.toggleTeachingMode();
+        } else if (key === "m") {
+          this.toggleMute();
+        } else if (e.key === "ArrowRight") {
+          if (this.teaching.active) this.teachingStep(e.shiftKey ? 10 : 1);
+          else if (this.levelMeta) {
+            const next = this.levelMeta.id < this.totalLevels ? this.levelMeta.id + 1 : 1;
+            this.loadLevel(next, true);
+          }
+        } else if (e.key === "ArrowLeft") {
+          if (this.teaching.active) this.teachingStep(-1);
+          else if (this.levelMeta) {
+            const prev = this.levelMeta.id > 1 ? this.levelMeta.id - 1 : this.totalLevels;
+            this.loadLevel(prev, true);
+          }
+        }
+      });
+
+      window.addEventListener("resize", () => {
+        this._syncPiecePositions();
+        if (this.drawerBackdrop) {
+          const collapsed = this.appShell.classList.contains("panel-collapsed");
+          this.drawerBackdrop.hidden = collapsed || !this._isDrawerViewport();
+        }
+      });
+    }
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    window.piecePuzzlApp = new PiecePuzzlApp();
+  });
+})();
+
+  </script>
+</body>
+</html>

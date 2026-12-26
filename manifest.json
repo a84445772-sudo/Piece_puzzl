@@ -1,0 +1,25 @@
+{
+  "name": "PIECE PUZZL 電子滑塊華容道",
+  "short_name": "PIECE PUZZL",
+  "description": "524 關電子華容道掌機遊戲：4x5 LED 矩陣、計時評級、即時 BFS 教學模式與合成音效，支援完全離線遊玩。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0e131b",
+  "theme_color": "#141a24",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
